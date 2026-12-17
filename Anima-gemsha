@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Киноплёнка Аниме — Новогодняя Рулетка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg-deep: #070b14;
+    --bg-panel: rgba(15, 23, 42, 0.84);
+    --film-dark: #0a0d14;
+    --film-frame: #111726;
+    --film-border: rgba(255, 255, 255, 0.08);
+    --accent-coral: #ff5a79;
+    --accent-coral-glow: rgba(255, 90, 121, 0.45);
+    --accent-gold: #ffd166;
+    --accent-gold-glow: rgba(255, 209, 102, 0.42);
+    --accent-mint: #5ef2c6;
+    --accent-frost: #9be7ff;
+    --text-main: #f4f7ff;
+    --text-sub: #94a3b8;
+    --text-muted: #64748b;
+    --radius-lg: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(circle at 50% -10%, #172544 0%, #0b1222 45%, var(--bg-deep) 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  .aurora-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .aurora-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(75px);
+    opacity: 0.22;
+  }
+  .orb-1 {
+    width: 320px;
+    height: 320px;
+    background: var(--accent-coral);
+    top: -80px;
+    left: -60px;
+  }
+  .orb-2 {
+    width: 340px;
+    height: 340px;
+    background: #38bdf8;
+    top: 25%;
+    right: -100px;
+  }
+  .orb-3 {
+    width: 280px;
+    height: 280px;
+    background: var(--accent-gold);
+    bottom: -70px;
+    left: 20%;
+  }
+
+  #snowCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 14px 14px 42px;
+  }
+
+  .garland {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 2px 8px 10px;
+    position: relative;
+  }
+  .garland::before {
+    content: "";
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 4px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.35), rgba(255, 90, 121, 0.35), rgba(155, 231, 255, 0.35), transparent);
+    border-radius: 999px;
+  }
+  .bulb {
+    width: 10px;
+    height: 14px;
+    border-radius: 50% 50% 45% 45%;
+    position: relative;
+    animation: twinkle 2.4s infinite ease-in-out;
+  }
+  .bulb::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: 2px;
+    width: 6px;
+    height: 4px;
+    background: #334155;
+    border-radius: 2px 2px 0 0;
+  }
+  .bulb:nth-child(4n+1) { background: var(--accent-coral); box-shadow: 0 0 10px var(--accent-coral); animation-delay: 0s; }
+  .bulb:nth-child(4n+2) { background: var(--accent-gold); box-shadow: 0 0 10px var(--accent-gold); animation-delay: 0.6s; }
+  .bulb:nth-child(4n+3) { background: var(--accent-frost); box-shadow: 0 0 10px var(--accent-frost); animation-delay: 1.2s; }
+  .bulb:nth-child(4n+4) { background: var(--accent-mint); box-shadow: 0 0 10px var(--accent-mint); animation-delay: 1.8s; }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.55; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.12); }
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-coral), #ff8fa3);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    box-shadow: 0 6px 18px var(--accent-coral-glow);
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.18s ease;
+  }
+  .pill-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  .pill-btn.active {
+    background: rgba(255, 209, 102, 0.16);
+    border-color: rgba(255, 209, 102, 0.55);
+    color: var(--accent-gold);
+  }
+
+  .controls-card {
+    background: var(--bg-panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: rgba(7, 11, 20, 0.75);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(255, 90, 121, 0.28), rgba(255, 209, 102, 0.22));
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(255, 90, 121, 0.22);
+  }
+
+  .spin-btn {
+    flex: 1 1 210px;
+    background: linear-gradient(135deg, #ff4d6d, #ff758f 55%, #ffb703);
+    color: #090d16;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px var(--accent-coral-glow);
+    transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .spin-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 28px rgba(255, 90, 121, 0.58);
+  }
+  .spin-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .spin-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .secondary-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .toggle-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: var(--text-main);
+    font-weight: 500;
+  }
+  .toggle-check input {
+    accent-color: var(--accent-gold);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .strips-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .strips-grid.dual-mode {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .strips-grid.dual-mode {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .strip-card {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    position: relative;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .strip-card.chosen {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 28px var(--accent-gold-glow);
+  }
+
+  .strip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+  .strip-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--accent-frost);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pick-strip-btn {
+    background: linear-gradient(135deg, var(--accent-gold), #f59e0b);
+    color: #090d16;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 209, 102, 0.35);
+    transition: transform 0.14s ease;
+    display: none;
+  }
+  .strip-card.has-result .pick-strip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pick-strip-btn:hover {
+    transform: scale(1.04);
+  }
+
+  .reel-viewport {
+    position: relative;
+    height: 330px;
+    background: var(--film-dark);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85);
+  }
+
+  .reel-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(
+      180deg,
+      rgba(7, 11, 20, 0.92) 0%,
+      rgba(7, 11, 20, 0.25) 26%,
+      rgba(7, 11, 20, 0.0) 40%,
+      rgba(7, 11, 20, 0.0) 60%,
+      rgba(7, 11, 20, 0.25) 74%,
+      rgba(7, 11, 20, 0.92) 100%
+    );
+  }
+
+  .center-reticle {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 50%;
+    height: 110px;
+    transform: translateY(-50%);
+    z-index: 5;
+    pointer-events: none;
+    border-radius: 12px;
+    border: 2px solid var(--accent-gold);
+    box-shadow: 0 0 22px rgba(255, 209, 102, 0.28), inset 0 0 18px rgba(255, 209, 102, 0.08);
+  }
+  .center-reticle::before,
+  .center-reticle::after {
+    content: "▶";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent-gold);
+    font-size: 13px;
+    text-shadow: 0 0 8px var(--accent-gold);
+  }
+  .center-reticle::before { left: -16px; }
+  .center-reticle::after { content: "◀"; right: -16px; }
+
+  .sprockets-col {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    z-index: 3;
+    pointer-events: none;
+    background-color: #06080f;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 6px 0;
+  }
+  .sprockets-col.left { left: 0; border-right: 1px solid rgba(255,255,255,0.06); }
+  .sprockets-col.right { right: 0; border-left: 1px solid rgba(255,255,255,0.06); }
+  .hole {
+    width: 11px;
+    height: 15px;
+    border-radius: 3px;
+    background: #172033;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .film-track {
+    position: relative;
+    z-index: 2;
+    padding: 0 28px;
+    will-change: transform;
+  }
+
+  .film-frame {
+    height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 12px;
+    margin: 4px 0;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(22, 31, 51, 0.92), rgba(13, 19, 33, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .film-frame::before {
+    content: attr(data-tc);
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    color: rgba(255, 209, 102, 0.45);
+    letter-spacing: 0.5px;
+  }
+  .frame-num {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-coral);
+    margin-bottom: 3px;
+  }
+  .frame-title-ru {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-main);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .frame-title-orig {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .film-frame.winner-frame {
+    background: linear-gradient(135deg, rgba(255, 90, 121, 0.22), rgba(255, 209, 102, 0.22));
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 24px rgba(255, 209, 102, 0.25);
+  }
+
+  .cover-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(4, 7, 14, 0.82);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .cover-modal-backdrop.open {
+    display: flex;
+    animation: fadeIn 0.24s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .cover-card {
+    width: 100%;
+    max-width: 430px;
+    background: linear-gradient(160deg, #16223c 0%, #0d1526 55%, #191329 100%);
+    border: 1.5px solid rgba(255, 209, 102, 0.55);
+    border-radius: 24px;
+    padding: 20px;
+    position: relative;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 38px rgba(255, 209, 102, 0.22);
+    animation: popUp 0.3s cubic-bezier(0.2, 1.25, 0.4, 1);
+  }
+  @keyframes popUp {
+    from { transform: scale(0.88) translateY(16px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .cover-ribbon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(90deg, var(--accent-coral), var(--accent-gold));
+    color: #080c14;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  .cover-art {
+    height: 164px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255, 90, 121, 0.45), transparent 55%),
+      radial-gradient(circle at 80% 30%, rgba(255, 209, 102, 0.42), transparent 55%),
+      radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.35), transparent 60%),
+      linear-gradient(135deg, #10192d, #1c1630);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover-art-badge {
+    font-size: 38px;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  }
+  .cover-art-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--accent-gold);
+    text-transform: uppercase;
+  }
+
+  .cover-title-ru {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.28;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .cover-title-orig {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-bottom: 16px;
+    line-height: 1.35;
+  }
+
+  .cover-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .cover-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.14s ease, opacity 0.18s ease;
+  }
+  .cover-btn:active { transform: scale(0.97); }
+  .cover-btn.primary {
+    background: linear-gradient(135deg, var(--accent-gold), #fbbf24);
+    color: #090d16;
+  }
+  .cover-btn.secondary {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .cover-btn.danger-soft {
+    grid-column: 1 / -1;
+    background: rgba(255, 90, 121, 0.14);
+    color: #ff8fa3;
+    border: 1px solid rgba(255, 90, 121, 0.3);
+  }
+
+  .panel-section {
+    margin-top: 16px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .history-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text-main);
+    cursor: pointer;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-chip:hover {
+    border-color: var(--accent-gold);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.96);
+    color: #fff;
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden-file {
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="aurora-bg">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="app-shell">
+    <div class="garland" aria-hidden="true">
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    </div>
+
+    <header class="header">
+      <div class="brand">
+        <div class="brand-badge">🎞️</div>
+        <div>
+          <div class="brand-title">Аниме-Киноплёнка <span style="font-size:13px;">🎄</span></div>
+          <div class="brand-sub" id="poolStatus">Загружено тайтлов: 473</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn active" id="soundToggle" title="Звук проектора">🔊 Звук</button>
+        <button class="pill-btn active" id="vibroToggle" title="Тактильный отклик / вибрация">📳 Вибро</button>
+        <button class="pill-btn" id="importCsvBtn" title="Загрузить новый CSV или JSON">📂 Файл</button>
+        <input type="file" id="csvInput" class="hidden-file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" />
+      </div>
+    </header>
+
+    <section class="controls-card">
+      <div class="controls-row">
+        <div class="mode-switch" role="group" aria-label="Количество плёнок">
+          <button class="mode-btn active" data-lanes="1">1 плёнка</button>
+          <button class="mode-btn" data-lanes="2">2 плёнки рядом</button>
+        </div>
+        <button class="spin-btn" id="spinBtn">
+          <span>❄️ Крутить плёнку</span>
+        </button>
+      </div>
+
+      <div class="secondary-options">
+        <label class="toggle-check">
+          <input type="checkbox" id="excludeWatchedCheck" checked />
+          <span>Не повторять уже выпавшие в сессии</span>
+        </label>
+        <button class="pill-btn" id="resetSessionBtn" style="padding:5px 10px; font-size:11.5px;">↻ Сброс сессии</button>
+      </div>
+    </section>
+
+    <main class="strips-grid" id="stripsGrid">
+      <div class="strip-card" id="stripCard0">
+        <div class="strip-header">
+          <div class="strip-label"><span>🎬 ПЛЁНКА №1</span></div>
+          <button class="pick-strip-btn" data-pick="0">✨ Выбрать эту обложку</button>
+        </div>
+        <div class="reel-viewport" id="viewport0">
+          <div class="sprockets-col left" id="sprocketsL0"></div>
+          <div class="sprockets-col right" id="sprocketsR0"></div>
+          <div class="reel-vignette"></div>
+          <div class="center-reticle"></div>
+          <div class="film-track" id="track0"></div>
+        </div>
+      </div>
+
+      <div class="strip-card" id="stripCard1" style="display:none;">
+        <div class="strip-header">
+          <div class="strip-label"><span>🎄 ПЛЁНКА №2</span></div>
+          <button class="pick-strip-btn" data-pick="1">✨ Выбрать эту обложку</button>
+        </div>
+        <div class="reel-viewport" id="viewport1">
+          <div class="sprockets-col left" id="sprocketsL1"></div>
+          <div class="sprockets-col right" id="sprocketsR1"></div>
+          <div class="reel-vignette"></div>
+          <div class="center-reticle"></div>
+          <div class="film-track" id="track1"></div>
+        </div>
+      </div>
+    </main>
+
+    <section class="panel-section">
+      <div class="panel-title">
+        <span>📜 Выпавшие сегодня</span>
+        <span id="historyCount" style="color:var(--accent-gold);">0</span>
+      </div>
+      <div class="history-list" id="historyList">
+        <span style="font-size:12.5px; color:var(--text-muted);">Пока пусто — запусти плёнку, чтобы поймать тайтл на вечер!</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="cover-modal-backdrop" id="coverModal" role="dialog" aria-modal="true">
+    <div class="cover-card">
+      <div class="cover-ribbon">❄️ ВЫБОР КИНОПЛЁНКИ • 2026/2027</div>
+      <div class="cover-art" id="coverArt">
+        <div class="cover-art-badge" id="coverEmoji">✨</div>
+        <div class="cover-art-tag" id="coverIndexTag">#001 • ANIXART BOOKMARK</div>
+      </div>
+      <div class="cover-title-ru" id="coverTitleRu">Название аниме</div>
+      <div class="cover-title-orig" id="coverTitleOrig">Original Title</div>
+      <div class="cover-actions">
+        <button class="cover-btn primary" id="sendToTgBtn">✈️ В чат TG</button>
+        <button class="cover-btn secondary" id="copyTitleBtn">📋 Копировать</button>
+        <button class="cover-btn danger-soft" id="closeCoverBtn">Закрыть обложку</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_ANIME = [{"id": 1, "ru": "100 девушек, которые очень-очень-очень-очень-очень сильно тебя любят", "orig": "Kimi no koto ga daidaidaidaidai suki na 100-nin no Kanojo"}, {"id": 2, "ru": "FX Воин Куруми", "orig": "FX Senshi Kurumi-chan"}, {"id": 3, "ru": "ORESUKI. Да как меня можешь любить только ты?", "orig": "Ore wo Suki nano wa Omae dake ka yo"}, {"id": 4, "ru": "Re:Zero. Жизнь с нуля в альтернативном мире 3", "orig": "Re:Zero kara Hajimeru Isekai Seikatsu 3nd Season"}, {"id": 5, "ru": "Авантюрист, пожирающий демонов: Я единственный, кто становится сильнее, пожирая монстров", "orig": "Mamonogurai no Boukensha: Ore dake Mamono wo Kuratte Tsuyoku Naru"}, {"id": 6, "ru": "Агенты четырёх сезонов: Весенний танец", "orig": "Shunkashuutou Daikousha: Haru no Mai"}, {"id": 7, "ru": "Адский режим: Геймер, который любит спидран, становится бесподобным в параллельном мире с устаревшими настройками", "orig": "Hell Mode: Yarikomizuki no Gamer wa Hai Settei no Isekai de Musou suru"}, {"id": 8, "ru": "Адский учитель Нубэ", "orig": "Jigoku Sensei Nube (Movie)"}, {"id": 9, "ru": "Аккуратная и симпатичная девочка в моей новой школе — подруга детства, с которой я играл, думая, что она мальчик", "orig": "Tenkou-saki no Seiso Karen na Bishoujo ga, Mukashi Danshi to Omotte Issho ni Asonda Osananajimi Datta Ken"}, {"id": 10, "ru": "Акудама Драйв", "orig": "Akudama Drive"}, {"id": 11, "ru": "Амнезия сумеречной девы", "orig": "Tasogare Otome x Amnesia"}, {"id": 12, "ru": "Ангел кровопролития", "orig": "Satsuriku no Tenshi"}, {"id": 13, "ru": "Ангел-полицейский", "orig": "Angel Cop"}, {"id": 14, "ru": "Арифурэта: Сильнейший ремесленник в мире", "orig": "Arifureta Shokugyou de Sekai Saikyou"}, {"id": 15, "ru": "Ателье колдовских колпаков", "orig": "Tongari Boushi no Atelier"}, {"id": 16, "ru": "Басня", "orig": "The Fable"}, {"id": 17, "ru": "Башня бога", "orig": "Kami no Tou"}, {"id": 18, "ru": "Бездарная Нана", "orig": "Munou na Nana"}, {"id": 19, "ru": "Безымянная память", "orig": "Unnamed Memory"}, {"id": 20, "ru": "Белого мага, изгнанного из команды героя, подобрал авантюрист ранга S: Этот белый маг слишком нестандартный", "orig": "Yuusha Party wo Tsuihou sareta Shiromadoushi, S-Rank Boukensha ni Hirowareru: Kono Shiromadoushi ga Kikakugai Sugiru"}, {"id": 21, "ru": "Берсерк", "orig": "Kenpuu Denki Berserk"}, {"id": 22, "ru": "Бесклассовый герой: Да мне всё равно не нужны эти ваши умения", "orig": "Mushoku no Eiyuu: Betsu ni Skill Nanka Iranakatta n da ga"}, {"id": 23, "ru": "Бесполезный дежурный и школьница со слишком короткой юбкой", "orig": "Ponkotsu Fuuki Iin to Skirt-take ga Futekisetsu na JK no Hanashi"}, {"id": 24, "ru": "Битва через 5 секунд после встречи", "orig": "Deatte 5-byou de Battle"}, {"id": 25, "ru": "Блич", "orig": "Bleach"}, {"id": 26, "ru": "Богиня благословляет этот прекрасный мир", "orig": "Kono Subarashii Sekai ni Shukufuku wo!"}, {"id": 27, "ru": "Богиня жаждет игр", "orig": "Kami wa Game ni Ueteiru"}, {"id": 28, "ru": "Боевой отряд «Полный провал»", "orig": "Sentai Daishikkaku"}, {"id": 29, "ru": "Божественный сад у поместья Кусуноки", "orig": "Kami no Niwatsuki Kusunoki-tei"}, {"id": 30, "ru": "Больше, чем пара, меньше, чем любовники", "orig": "Fuufu Ijou, Koibito Miman."}, {"id": 31, "ru": "Борьба в прямом эфире", "orig": "Kenka Dokugaku"}, {"id": 32, "ru": "Ботан Камиина, пьяная внешность — цветок лилии", "orig": "Kamiina Botan, Yoeru Sugata wa Yuri no Hana"}, {"id": 33, "ru": "Брачный токсин", "orig": "Marriagetoxin"}, {"id": 34, "ru": "Бронированные воины Вотомы", "orig": "Soukou Kihei Votoms"}, {"id": 35, "ru": "Быть Героиней", "orig": "To Be Heroine"}, {"id": 36, "ru": "Бэм", "orig": "Bem"}, {"id": 37, "ru": "В команде героя была милая девушка, так что я признался ей", "orig": "Yuusha Party ni Kawaii Ko ga Ita node, Kokuhaku shitemita"}, {"id": 38, "ru": "В лес, где мерцают светлячки", "orig": "Hotarubi no Mori e"}, {"id": 39, "ru": "Вавилон", "orig": "Babylon"}, {"id": 40, "ru": "Вайолет Эвергарден", "orig": "Violet Evergarden"}, {"id": 41, "ru": "Вас снова убили, мистер детектив", "orig": "Mata Korosarete Shimatta no desu ne, Tantei-sama"}, {"id": 42, "ru": "Ведьма и чудовище", "orig": "Majo to Yajuu"}, {"id": 43, "ru": "Ведьмина магия в деле", "orig": "Witch Craft Works"}, {"id": 44, "ru": "Ведьмнадзор", "orig": "Witch Watch"}, {"id": 45, "ru": "Великие помыслы Оды Нобуны", "orig": "Oda Nobuna no Yabou"}, {"id": 46, "ru": "Великий из бродячих псов", "orig": "Bungou Stray Dogs"}, {"id": 47, "ru": "Великолепный парк Амаги", "orig": "Amagi Brilliant Park"}, {"id": 48, "ru": "Величайший Повелитель Демонов перерождается как типичное ничтожество", "orig": "Shijou Saikyou no Daimaou, Murabito A ni Tensei suru"}, {"id": 49, "ru": "Вершина хаоса", "orig": "Chaos;Head"}, {"id": 50, "ru": "Ветролом", "orig": "Wind Breaker"}, {"id": 51, "ru": "Ветролом 2", "orig": "Wind Breaker Season 2"}, {"id": 52, "ru": "Вечеринка мертвецов: Пропавшая запись", "orig": "Corpse Party: Missing Footage"}, {"id": 53, "ru": "Вечность Югурэ", "orig": "Towa no Yuugure"}, {"id": 54, "ru": "Виви: Песнь флюоритового глаза", "orig": "Vivy: Fluorite Eye's Song"}, {"id": 55, "ru": "Власть книжного червя", "orig": "Honzuki no Gekokujou: Shisho ni Naru Tame ni wa Shudan o Erande Iraremasen TV-1"}, {"id": 56, "ru": "Военная хроника маленькой девочки", "orig": "Youjo Senki"}, {"id": 57, "ru": "Возрождающие", "orig": "Re:Creators"}, {"id": 58, "ru": "Волчица и пряности: Торговец встречает мудрую волчицу", "orig": "Ookami to Koushinryou: Merchant Meets the Wise Wolf"}, {"id": 59, "ru": "Волчица и семеро друзей", "orig": "Ookami-san to Shichinin no Nakama-tachi"}, {"id": 60, "ru": "Волшебница Мадока Магика", "orig": "Mahou Shoujo Madoka Magiсa"}, {"id": 61, "ru": "Волшебные сёстры Лулутто Лилли", "orig": "Mahou no Shimai Lulutto Lilly"}, {"id": 62, "ru": "Вольный стиль!", "orig": "Free!"}, {"id": 63, "ru": "Врата: Там бьются наши воины", "orig": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri"}, {"id": 64, "ru": "Время пыток, принцесса!", "orig": "Himesama \"Goumon\" no Jikan desu"}, {"id": 65, "ru": "Вторая юность Хайбары", "orig": "Haibara-kun no Tsuyokute Seishun New Game"}, {"id": 66, "ru": "Галактика по соседству", "orig": "Otonari ni Ginga"}, {"id": 67, "ru": "Гаргантия: на просторах зелёной планеты", "orig": "Suisei no Gargantia"}, {"id": 68, "ru": "Гачиакута", "orig": "Gachiakuta"}, {"id": 69, "ru": "Где те девушки, что были бы добры к отаку?", "orig": "Otaku ni Yasashii Gal wa Inai!?"}, {"id": 70, "ru": "Гениальный целитель, который исцелял в одно мгновение, но был изгнан как бесполезный, теперь наслаждается жизнью в качестве тёмного целителя", "orig": "Isshun de Chiryou shiteita noni Yakutatazu to Tsuihou sareta Tensai Chiyushi, Yami Healer toshite Tanoshiku Ikiru"}, {"id": 71, "ru": "Герой-мерзавец", "orig": "Yuusha no Kuzu"}, {"id": 72, "ru": "ГигаРоуд - Пылающий защитник человечества", "orig": "Neppu Kairiku Bushi Road"}, {"id": 73, "ru": "Гинтама: Джамп Феста 2005", "orig": "Gintama: Nanigoto mo Saiyo ga Kanjin nano de Tasho Senobisuru Kurai ga Choudoyoi"}, {"id": 74, "ru": "Глейпнир", "orig": "Gleipnir"}, {"id": 75, "ru": "Гносия", "orig": "Gnosia"}, {"id": 76, "ru": "Голубая шкатулка", "orig": "Ao no Hako"}, {"id": 77, "ru": "Горничная, которая просто любит покушать", "orig": "Maid-san wa Taberu dake"}, {"id": 78, "ru": "Город, в котором меня нет", "orig": "Boku dake ga Inai Machi"}, {"id": 79, "ru": "Город, в котором ты живешь", "orig": "Kimi no Iru Machi"}, {"id": 80, "ru": "Госпожа Кагуя: В любви как на войне", "orig": "Kaguya-sama wa Kokurasetai: Tensai-tachi no Ren`ai Zunousen"}, {"id": 81, "ru": "Грабитель", "orig": "Plunderer"}, {"id": 82, "ru": "Гридмен", "orig": "SSSS.Gridman"}, {"id": 83, "ru": "Гуррен-Лаганн, пронзающий небеса", "orig": "Tengen Toppa Gurren Lagann"}, {"id": 84, "ru": "Да, я паук, и что же?", "orig": "Kumo Desu ga, Nani ka?"}, {"id": 85, "ru": "Даже копия способна влюбиться", "orig": "Replica datte, Koi wo Suru"}, {"id": 86, "ru": "Даже у студсовета есть косяки!", "orig": "Seitokai ni mo Ana wa Aru!"}, {"id": 87, "ru": "Данганронпа: Школа надежды и безнадёжные школьники", "orig": "Danganronpa: Kibou no Gakuen to Zetsubou no Koukousei The Animation"}, {"id": 88, "ru": "Двадцать две седьмых", "orig": "Nanabun no Nijuuni"}, {"id": 89, "ru": "Две стороны сэйю радио", "orig": "Seiyuu Radio no Uraomote"}, {"id": 90, "ru": "Девичьи похождения после конца света", "orig": "Shoujo Shuumatsu Ryokou"}, {"id": 91, "ru": "Девочка, которая видит это", "orig": "Mieruko-chan"}, {"id": 92, "ru": "Девушка на час 4", "orig": "Kanojo, Okarishimasu 4rd Season"}, {"id": 93, "ru": "Девушка, в которую я влюбился на Окинаве, говорит на слишком сильном диалекте, и с ней трудно иметь дело", "orig": "Okinawa de Suki ni Natta Ko ga Hougen Sugite Tsurasugiru"}, {"id": 94, "ru": "Девушки-пони: Славное дерби", "orig": "Uma Musume: Pretty Derby (TV)"}, {"id": 95, "ru": "Девять: Корона правителя", "orig": "9: Ruler's Crown"}, {"id": 96, "ru": "Дело Арне", "orig": "Arne no Jikenbo"}, {"id": 97, "ru": "Департамент сверхъестественных дел", "orig": "Mayonaka no Occult Koumuin"}, {"id": 98, "ru": "Деревенская глубинка", "orig": "Non Non Biyori"}, {"id": 99, "ru": "Дети семьи Сиундзи", "orig": "Shiunji-ke no Kodomotachi"}, {"id": 100, "ru": "Для тебя, Бессмертный", "orig": "Fumetsu no Anata e"}, {"id": 101, "ru": "Дневник наблюдений за моей невестой, провозгласившей себя злодейкой", "orig": "Jishou Akuyaku Reijou na Konyakusha no Kansatsu Kiroku"}, {"id": 102, "ru": "Дни проходят, а еда по-прежнему хороша", "orig": "Hibi wa Sugiredo Meshi Umashi"}, {"id": 103, "ru": "Дни Сакамото", "orig": "Sakamoto Days"}, {"id": 104, "ru": "Добро пожаловать в ад, Ирума!", "orig": "Mairimashita! Iruma-kun"}, {"id": 105, "ru": "Добро пожаловать в класс превосходства", "orig": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e"}, {"id": 106, "ru": "Доктор для девушек-монстров", "orig": "Monster Musume no Oishasan"}, {"id": 107, "ru": "Доктор Стоун", "orig": "Dr. Stone"}, {"id": 108, "ru": "Дом, в котором щебечет Кудзима", "orig": "Kujima Utaeba Ie Hororo"}, {"id": 109, "ru": "Домашний репетитор герцогини", "orig": "Koujo Denka no Kateikyoushi"}, {"id": 110, "ru": "Домашняя Девушка", "orig": "Domestic na Kanojo"}, {"id": 111, "ru": "Дороро", "orig": "Dororo"}, {"id": 112, "ru": "Дочка босса и её нянька", "orig": "Kumichou Musume to Sewagakari"}, {"id": 113, "ru": "Дочь короля демонов слишком добрая!!", "orig": "Maou no Musume wa Yasashisugiru!!"}, {"id": 114, "ru": "Дочь моей мачехи — моя бывшая девушка", "orig": "Mamahaha no Tsurego ga Motokano datta"}, {"id": 115, "ru": "Драгоценности Рури", "orig": "Ruri no Houseki"}, {"id": 116, "ru": "Дракон Раджа", "orig": "Long Zu"}, {"id": 117, "ru": "Дракон-горничная госпожи Кобаяси", "orig": "Kobayashi-san Chi no Maid Dragon"}, {"id": 118, "ru": "Другой мир не может противостоять силе мгновенной смерти", "orig": "Sokushi Cheat ga Saikyou sugite, Isekai no Yatsura ga Marude Aite ni Naranai n desu ga"}, {"id": 119, "ru": "Дюрарара!!", "orig": "Durarara!!"}, {"id": 120, "ru": "Евангелион", "orig": "Shinseiki Evangelion"}, {"id": 121, "ru": "Железные дороги Дикого Запада", "orig": "Early Reins"}, {"id": 122, "ru": "Жизнь в манга-кафе на одном татами!", "orig": "Ichijouma Mankitsugurashi!"}, {"id": 123, "ru": "Жизнь с моей сводной сестрой", "orig": "Gimai Seikatsu"}, {"id": 124, "ru": "Жизнь сорокалетнего мужчины в другом мире", "orig": "Around 40 Otoko no Isekai Tsuuhan"}, {"id": 125, "ru": "За Гранью", "orig": "Kyoukai no Kanata"}, {"id": 126, "ru": "За небрежной молодой девушкой ухаживает бывший жених её сестры", "orig": "Zutaboro Reijou wa Ane no Moto Konyakusha ni Dekiai sareru"}, {"id": 127, "ru": "Забота об одарённой девушке: В престижной школе, полной высококлассных учеников, я буду тайно заботиться о самой красивой девушке (не имеющей никаких жизненных навыков)", "orig": "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama (Seikatsu Nouryoku Kaimu) wo Kagenagara Osewa suru Koto ni Narimashita"}, {"id": 128, "ru": "Заботливая 800-летняя жена!", "orig": "Sewayaki Kitsune no Senko-san"}, {"id": 129, "ru": "Заботы запертой принцессы вампиров", "orig": "Hikikomari Kyuuketsuki no Monmon"}, {"id": 130, "ru": "Зависимая девушка: Передозировка", "orig": "Needy Girl Overdose"}, {"id": 131, "ru": "Звёздное дитя", "orig": "Oshi no Ko"}, {"id": 132, "ru": "Злодейка наслаждается своей седьмой жизнью в качестве свободолюбивой невесты во вражеской стране", "orig": "Loop 7-kaime no Akuyaku Reijou wa, Moto Tekikoku de Jiyuu Kimama na Hanayome Seikatsu wo Mankitsu suru"}, {"id": 133, "ru": "Золотая Пора", "orig": "Golden Time"}, {"id": 134, "ru": "Золотое божество", "orig": "Golden Kamuy"}, {"id": 135, "ru": "Зомбиапокалипсис и список из 100 дел, что я выполню перед смертью", "orig": "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto"}, {"id": 136, "ru": "Зомбилэнд-Сага", "orig": "Zombieland Saga"}, {"id": 137, "ru": "Игра Дарвина", "orig": "Darwin's Game"}, {"id": 138, "ru": "Игра друзей", "orig": "Tomodachi Game"}, {"id": 139, "ru": "Игра лжецов", "orig": "Liar Game"}, {"id": 140, "ru": "Играй, Эуфониум!", "orig": "Hibike! Euphonium"}, {"id": 141, "ru": "ИД: Вторжение", "orig": "ID:Invaded"}, {"id": 142, "ru": "Идеальная грусть", "orig": "Perfect Blue"}, {"id": 143, "ru": "Идеальная пара", "orig": "Absolute Duo"}, {"id": 144, "ru": "Из завтрашнего дня разноцветного мира", "orig": "Irozuku Sekai no Ashita kara"}, {"id": 145, "ru": "Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры", "orig": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru"}, {"id": 146, "ru": "Изобрази отвращение и покажи мне свои трусики", "orig": "Iya na Kao sare nagara Opantsu Misete Moraitai"}, {"id": 147, "ru": "Индекс волшебства", "orig": "To Aru Majutsu no Index"}, {"id": 148, "ru": "Инициал Ди: Стадия первая", "orig": "Initial D First Stage"}, {"id": 149, "ru": "Инцидент Дарвина", "orig": "Darwin Jihen"}, {"id": 150, "ru": "Искусственный отбор", "orig": "Triage X"}, {"id": 151, "ru": "Истории монстров", "orig": "Bakemonogatari"}, {"id": 152, "ru": "История Коноханы", "orig": "Konohana Kitan"}, {"id": 153, "ru": "История о дедушке и бабушке, которые вернулись к своей молодости", "orig": "Jiisan Baasan Wakagaeru"}, {"id": 154, "ru": "История о перекуре за супермаркетом", "orig": "Super no Ura de Yani Suu Futari"}, {"id": 155, "ru": "История о служащем, который стал одним из четырех Небесных Царей, когда отправился в другой мир", "orig": "Salaryman ga Isekai ni Ittara Shitennou ni Natta Hanashi"}, {"id": 156, "ru": "История электричества в двадцатом веке", "orig": "Nijusseiki Denki Mokuroku: Eureka Evrika"}, {"id": 157, "ru": "Кае не страшно", "orig": "Kaya-chan wa Kowakunai"}, {"id": 158, "ru": "Кайдзю №8", "orig": "Kaijuu 8-gou"}, {"id": 241, "ru": "Моя девушка не только милая", "orig": "Kawaii dake ja Nai Shikimori-san"}, {"id": 242, "ru": "Моя история!", "orig": "Ore Monogatari!!"}, {"id": 243, "ru": "Моя подруга-олениха, Нокотан", "orig": "Shikanoko Nokonoko Koshitantan"}, {"id": 244, "ru": "Мы - Воительницы с хвостиками", "orig": "Ore, Twintail ni Narimasu"}, {"id": 245, "ru": "На самом деле я...", "orig": "Jitsu wa Watashi wa..."}, {"id": 246, "ru": "Наказание: Панини", "orig": "Zhan Shuang Panini"}, {"id": 247, "ru": "Насколько тяжёлые гантели ты сможешь поднять?", "orig": "Dumbbell Nan Kilo Moteru?"}, {"id": 248, "ru": "Натюрморт в серых тонах", "orig": "Grisaia no Kajitsu"}, {"id": 249, "ru": "Начало после конца", "orig": "Saikyou no Ousama, Nidome no Jinsei wa Nani wo Suru?"}, {"id": 250, "ru": "Наша горничная слишком надоедлива!", "orig": "Uchi no Maid ga Uzasugiru!"}, {"id": 251, "ru": "Не слишком ли ты сладкая, Бог соли Сато?", "orig": "Shiotaiou no Satou-san ga Ore ni dake Amai"}, {"id": 252, "ru": "Не трогай меня, Котэсаси", "orig": "Sawaranaide Kotesashi-kun"}, {"id": 253, "ru": "Небесное вторжение", "orig": "Tenkuu Shinpan"}, {"id": 254, "ru": "Невероятный новичок средних лет, прошедший тренировки на грани смерти", "orig": "Shinmai Ossan Boukensha, Saikyou Party ni Shinu hodo Kitaerarete Muteki ni Naru"}, {"id": 255, "ru": "Невеста демона", "orig": "Oni no Hanayome"}, {"id": 256, "ru": "Невеста чародея", "orig": "Mahou Tsukai no Yome"}, {"id": 257, "ru": "Незнакомцы в другой жизни", "orig": "Raise wa Tanin ga Ii"}, {"id": 258, "ru": "Некий ITEM тёмной стороны", "orig": "Toaru Anbu no Item"}, {"id": 259, "ru": "Ненасытный Берсерк", "orig": "Boushoku no Berserk"}, {"id": 260, "ru": "Необъятные Небеса", "orig": "IS: Infinite Stratos"}, {"id": 261, "ru": "Непонятый мастер ателье: Обычная история о бывшем помощнике в отряде героя, чьи навыки, кроме боевых, достигли SSS-ранга", "orig": "Kanchigai no Atelier Meister: Eiyuu Party no Moto Zatsuyougakari ga, Jitsu wa Sentou Igai ga SSS Rank Datta to Iu Yoku Aru Hanashi"}, {"id": 262, "ru": "Непорочная девушка", "orig": "Ma La Nu Pei"}, {"id": 263, "ru": "Непринуждённая жизнь в другом мире экс-кандидата в герои, оказавшегося читером со второго уровня", "orig": "Lv2 kara Cheat datta Motoyuusha Kouho no Mattari Isekai Life"}, {"id": 264, "ru": "Непутёвый ученик в школе магии", "orig": "Mahouka Koukou no Rettousei"}, {"id": 265, "ru": "Несмотря на то, что я очень робкая благородная девушка, я приняла пари от своего хитрого жениха", "orig": "Yowaki Max Reijou nanoni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta"}, {"id": 266, "ru": "Несокрушимая механическая кукла", "orig": "Unbreakable Machine Doll"}, {"id": 267, "ru": "Неужели ты думаешь, что кто-то вроде тебя сможет победить повелителя демонов?", "orig": "\"Omae Gotoki ga Maou ni Kateru to Omouna\" to Yuusha Party wo Tsuihou sareta node, Outo de Kimama ni Kurashitai"}, {"id": 268, "ru": "Неумелый сэмпай", "orig": "Bukiyou na Senpai"}, {"id": 269, "ru": "Ниер: Автомата — Версия 1.1а", "orig": "NieR: Automata Ver 1.1a"}, {"id": 270, "ru": "Низкоуровневый персонаж Томодзаки", "orig": "Jaku-Chara Tomozaki-kun"}, {"id": 271, "ru": "Ниндзя Камуи", "orig": "Ninja Kamui"}, {"id": 272, "ru": "Новые врата", "orig": "The New Gate"}, {"id": 273, "ru": "О движении Земли", "orig": "Chi.: Chikyuu no Undou ni Tsuite"}, {"id": 274, "ru": "О моём перерождении в меч", "orig": "Tensei shitara Ken Deshita"}, {"id": 275, "ru": "О моём перерождении в слизь", "orig": "Tensei Shitara Slime Datta Ken"}, {"id": 276, "ru": "Обычный роман в Цзюлуне", "orig": "Kowloon Generic Romance"}, {"id": 277, "ru": "Одержимые смертью", "orig": "Shigurui"}, {"id": 278, "ru": "Одна комната, солнечный свет, ангел", "orig": "One Room, Hiatari Futsuu, Tenshi-tsuki"}, {"id": 279, "ru": "Однажды я стала принцессой", "orig": "Mofa Gongzhu de Xiao Fannao"}, {"id": 280, "ru": "Опасность в моём сердце", "orig": "Boku no Kokoro no Yabai Yatsu"}, {"id": 281, "ru": "Операция: Семейка Ёдзакура", "orig": "Yozakura-san Chi no Daisakusen"}, {"id": 282, "ru": "Освободите эту ведьму", "orig": "Fangkai Nage Nuwu"}, {"id": 283, "ru": "Отель «Тасокарэ»", "orig": "Tasokare Hotel"}, {"id": 284, "ru": "Отель для нелюдей", "orig": "Hotel Inhumans"}, {"id": 285, "ru": "Очень приятно, Бог", "orig": "Kamisama Hajimemashita"}, {"id": 286, "ru": "Падшая с Небес: Ангел прихоти", "orig": "Sora no Otoshimono"}, {"id": 287, "ru": "Парадоксальный навык «Мастер фруктов»: Навык, позволяющий есть бесконечное число фруктов (правда, вы умрёте, лишь откусив их)", "orig": "Hazure Skill \"Kinomi Master\": Skill no Mi (Tabetara Shinu) wo Mugen ni Taberareru You ni Natta Ken ni Tsuite"}, {"id": 288, "ru": "Паразит: Учение о жизни", "orig": "Kiseijuu: Sei no Kakuritsu"}, {"id": 289, "ru": "Парень, которым она увлечена, на самом деле не парень", "orig": "Kininatteru Hito ga Otoko ja Nakatta"}, {"id": 290, "ru": "Первородный грех Такопи", "orig": "Takopii no Genzai"}, {"id": 291, "ru": "Перевоплотился в седьмого принца, так что я буду совершенствовать свою магию, как захочу", "orig": "Tensei shitara Dainana Ouji Datta node, Kimama ni Majutsu wo Kiwamemasu"}, {"id": 292, "ru": "Перерождение в аристократа со способностью анализа", "orig": "Tensei Kizoku, Kantei Skill de Nariagaru"}, {"id": 293, "ru": "Перерождение: Монстр", "orig": "Re:Monster"}, {"id": 294, "ru": "Персиковый мальчик, пришедший с другого побережья", "orig": "Peach Boy Riverside"}, {"id": 295, "ru": "Песнь ночных сов", "orig": "Yofukashi no Uta"}, {"id": 296, "ru": "Песнь ночных сов 2", "orig": "Yofukashi no Uta 2"}, {"id": 297, "ru": "Песнь проклятия для святого рыцаря", "orig": "Seiken Tsukai no World Break"}, {"id": 298, "ru": "Пираты «Чёрной лагуны»", "orig": "Black Lagoon"}, {"id": 299, "ru": "Пламенная бригада пожарных", "orig": "Enen no Shouboutai TV-1"}, {"id": 300, "ru": "Планетарианка: Мечта одинокой звёздочки", "orig": "Planetarian: Chiisana Hoshi no Yume"}, {"id": 301, "ru": "Пластиковые воспоминания", "orig": "Plastic Memories"}, {"id": 302, "ru": "Плач девичьей группы", "orig": "Girls Band Cry"}, {"id": 303, "ru": "Плачущий призрак на пенсии", "orig": "Nageki no Bourei wa Intai shitai"}, {"id": 304, "ru": "Плод эволюции", "orig": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei"}, {"id": 305, "ru": "По велению адской сестры", "orig": "Shinmai Maou no Testament"}, {"id": 306, "ru": "Повар небесной гостиницы", "orig": "Kakuriyo no Yadomeshi"}, {"id": 307, "ru": "Повелитель", "orig": "Overlord"}, {"id": 308, "ru": "Повесть о конце света", "orig": "Shuumatsu no Walküre"}, {"id": 309, "ru": "Повесть о лунной принцессе", "orig": "Lunar Legend Tsukihime"}, {"id": 310, "ru": "Повседневная жизнь одинокого двадцатидевятилетнего авантюриста", "orig": "29-sai Dokushin Chuuken Boukensha no Nichijou"}, {"id": 311, "ru": "Повседневная жизнь с девушками монстрами", "orig": "Monster Musume no Iru Nichijou"}, {"id": 312, "ru": "Повседневная жизнь стажёра-мучителя", "orig": "Goumon Baito-kun no Nichijou"}, {"id": 313, "ru": "Повседневная Жизнь Старшеклассников", "orig": "Danshi Koukousei no Nichijou"}, {"id": 314, "ru": "Повторная жизнь", "orig": "ReLIFE"}, {"id": 315, "ru": "Подземелье вкусностей", "orig": "Dungeon Meshi"}, {"id": 316, "ru": "Поднятие уровня в одиночку", "orig": "Ore dake Level Up na Ken"}, {"id": 317, "ru": "Пожалуйста, оденьтесь, Такаминэ", "orig": "Haite Kudasai, Takamine-san"}, {"id": 318, "ru": "Пожиратель душ", "orig": "Soul Eater"}, {"id": 319, "ru": "Пока ведьма не умрёт", "orig": "Aru Majo ga Shinu Made"}, {"id": 320, "ru": "Полуночный мотив сердца", "orig": "Mayonaka Heart Tune"}, {"id": 321, "ru": "Последнее поле брани между тобой и мной, или Святая война сотворения мира", "orig": "Kimi to Boku no Saigo no Senjou, Aruiwa Sekai ga Hajimaru Seisen"}, {"id": 322, "ru": "Последний призыватель", "orig": "Zuihou de Zhaohuan Shi"}, {"id": 323, "ru": "Последний серафим", "orig": "Owari no Seraph"}, {"id": 324, "ru": "Похотливая Ао не может учиться", "orig": "Midara na Ao-chan wa Benkyou ga Dekinai"}, {"id": 325, "ru": "Предложение короля", "orig": "Ousama no Propose"}, {"id": 326, "ru": "Привлекая поцелуй", "orig": "Engage Kiss"}, {"id": 327, "ru": "Приговорённый быть героем: Тюремные записи девять тысяч четвёртого штрафного отряда героев", "orig": "Yuusha-kei ni Shosu: Choubatsu Yuusha 9004-tai Keimu Kiroku"}, {"id": 328, "ru": "Призванный в другой мир во второй раз", "orig": "Isekai Shoukan wa Nidome desu"}, {"id": 329, "ru": "Призрак в доспехах", "orig": "Koukaku Kidoutai"}, {"id": 330, "ru": "Призрачный мир мириады цветов", "orig": "Musaigen no Phantom World"}, {"id": 331, "ru": "Приключения Дигимонов", "orig": "Digimon Adventure"}, {"id": 332, "ru": "Принц соседней страны обожает злодейку", "orig": "Akuyaku Reijou wa Ringoku no Outaishi ni Dekiai sareru"}, {"id": 333, "ru": "Принцесса-рыцарь — невеста варвара", "orig": "Himekishi wa Barbaroi no Yome"}, {"id": 334, "ru": "Приоритет чудо-яйца", "orig": "Wonder Egg Priority"}, {"id": 335, "ru": "Притворная Любовь", "orig": "Nisekoi"}, {"id": 336, "ru": "Причина полюбить её", "orig": "Aishang Ta de Liyou"}, {"id": 337, "ru": "Провожающая в последний путь Фрирен 2", "orig": "Sousou no Frieren 2nd Season"}, {"id": 338, "ru": "Проект Кей", "orig": "Project K"}, {"id": 339, "ru": "Просто потому что!", "orig": "Just Because!"}, {"id": 340, "ru": "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников", "orig": "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku"}, {"id": 341, "ru": "Прощай, жизнь дракона. Здравствуй, жизнь человека", "orig": "Sayounara Ryuusei, Konnichiwa Jinsei"}, {"id": 342, "ru": "Психопаспорт", "orig": "Psycho-pass"}, {"id": 343, "ru": "Пуля/Пуля", "orig": "Bullet/Bullet"}, {"id": 344, "ru": "Путешествие Элейны", "orig": "Majo no Tabitabi"}, {"id": 345, "ru": "Пять невест", "orig": "Go-Toubun no Hanayome TV-1"}, {"id": 346, "ru": "Рагна Багровый", "orig": "Ragna Crimson"}, {"id": 347, "ru": "Разгневанная леди поклялась отомстить: Я разрушу свою страну с помощью силы гримуара!", "orig": "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo Tatakitsubushimasu"}, {"id": 348, "ru": "Рандеву с жизнью", "orig": "Date a Live"}, {"id": 349, "ru": "Рёв байков!", "orig": "Bakuon!!"}, {"id": 350, "ru": "Реинкарнация безработного: История о приключениях в другом мире", "orig": "Mushoku Tensei: Isekai Ittara Honki Dasu"}, {"id": 351, "ru": "Реинкарнация безработного: История о приключениях в другом мире 2. Часть 2", "orig": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2"}, {"id": 352, "ru": "Рекомендация старшеклассника Ивамото", "orig": "Iwamoto-senpai no Suisen"}, {"id": 353, "ru": "Розарио + Вампир", "orig": "Rosario + Vampire"}, {"id": 354, "ru": "Розовая пора моей школьной жизни сплошной обман", "orig": "Yahari Ore no Seishun Love Comedy wa Machigatteiru"}, {"id": 355, "ru": "Рок — женская скромность", "orig": "Rock wa Lady no Tashinami deshite"}, {"id": 356, "ru": "Романтическая комедия, в которой подруга детства ни за что не проиграет", "orig": "Osananajimi ga Zettai ni Makenai Love Comedy"}, {"id": 357, "ru": "Рон Камонохаси: Невменяемый детектив", "orig": "Kamonohashi Ron no Kindan Suiri"}, {"id": 358, "ru": "Руководство гениального принца по вызволению страны из долгов", "orig": "Tensai Ouji no Akaji Kokka Saisei Jutsu"}, {"id": 359, "ru": "Рыба, которую я упустила, большая, но я поймала другую, которая ещё больше", "orig": "Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken"}, {"id": 360, "ru": "Рыцарь-вампир", "orig": "Vampire Knight"}, {"id": 361, "ru": "Санка Рэа", "orig": "Sankarea"}, {"id": 362, "ru": "Сатана на подработке!", "orig": "Hataraku Maou-sama!"}, {"id": 363, "ru": "Свадьба светлячков", "orig": "Hotaru no Yomeiri"}, {"id": 364, "ru": "Сверхкуб", "orig": "Chao Neng Lifang: Chaofan Pian"}, {"id": 365, "ru": "Связь принцесс! Новое погружение", "orig": "Princess Connect! Re:Dive"}, {"id": 366, "ru": "Святой Грааль Эрис", "orig": "Eris no Seihai"}, {"id": 367, "ru": "Семнадцатая весна Бэнио Ханамуры", "orig": "Haikara-san ga Tooru Movie 1-2: Benio, Hana no 17-sai"}, {"id": 368, "ru": "Сердца Пандоры", "orig": "Pandora Hearts"}, {"id": 369, "ru": "Сильнейший герой, обученный в тайном подземелье!", "orig": "Ore dake Haireru Kakushi Dungeon"}, {"id": 370, "ru": "Синдуальность: Нуар", "orig": "Synduality: Noir"}, {"id": 371, "ru": "Синий архив", "orig": "Blue Archive The Animation"}, {"id": 372, "ru": "Синий экзорцист", "orig": "Ao no Exorcist"}, {"id": 373, "ru": "Сияние священного рыцаря", "orig": "Holy Knight Light"}, {"id": 374, "ru": "Сказание об Аканэ", "orig": "Akane-banashi"}, {"id": 375, "ru": "Сказка о Хвосте Феи", "orig": "Fairy Tail"}, {"id": 376, "ru": "Сквозь слёзы я притворяюсь кошкой", "orig": "Nakitai Watashi wa Neko wo Kaburu"}, {"id": 377, "ru": "Скитальцы", "orig": "Drifters"}, {"id": 378, "ru": "Скучный мир, в котором не существует самой концепции похабных шуток", "orig": "Shimoneta to Iu Gainen ga Sonzai Shinai Taikutsu na Sekai"}, {"id": 379, "ru": "Сладкий лимонад", "orig": "Honey Lemon Soda"}, {"id": 380, "ru": "Слегка настойчивая тёмная эльфийка последовала за мной из другого мира", "orig": "Chotto dake Ai ga Omoi Dark Elf ga Isekai kara Oikaketekita"}, {"id": 381, "ru": "Слишком милый кризис", "orig": "Kawaisugi Crisis"}, {"id": 382, "ru": "Слишком много проигравших героинь!", "orig": "Make Heroine ga Oosugiru!"}, {"id": 383, "ru": "Слова пузырятся подобно газировке", "orig": "Cider no You ni Kotoba ga Wakiagaru"}, {"id": 384, "ru": "Слуга Вампир", "orig": "Servamp"}, {"id": 385, "ru": "Смертельная игра мёртвой горы", "orig": "Dead Mount Death Play"}, {"id": 386, "ru": "Смертельная игра ради еды на столе", "orig": "Shibou Yuugi de Meshi wo Kuu"}, {"id": 387, "ru": "Смех под облаками", "orig": "Donten ni Warau"}, {"id": 388, "ru": "Соблазн 2,5-мерного измерения", "orig": "2.5-jigen no Ririsa"}, {"id": 389, "ru": "Созданный в Бездне", "orig": "Made in Abyss"}, {"id": 390, "ru": "Создатель магии: Как создать волшебство в другом мире", "orig": "Magic Maker: Isekai Mahou no Tsukurikata"}, {"id": 391, "ru": "Соло кемпинг на двоих", "orig": "Futari Solo Camp"}, {"id": 392, "ru": "Сотня", "orig": "Hundred"}, {"id": 393, "ru": "Стальная тревога", "orig": "Full Metal Panic!"}, {"id": 394, "ru": "Старик из деревни становится Святым мечом", "orig": "Katainaka no Ossan, Kensei ni Naru"}, {"id": 395, "ru": "Стать любимой собачкой", "orig": "Inu ni Nattara Suki na Hito ni Hirowareta"}, {"id": 396, "ru": "Стесняшка", "orig": "Shy"}, {"id": 397, "ru": "Суперпринцесса Кагуя!", "orig": "Chou Kaguya-hime!"}, {"id": 398, "ru": "Счастливая звезда", "orig": "Lucky Star"}, {"id": 399, "ru": "Сэкирэй", "orig": "Sekirei"}, {"id": 400, "ru": "Табакошка", "orig": "Yani Neko"}, {"id": 401, "ru": "Таинственная библиотека Данталиан", "orig": "Dantalian no Shoka"}, {"id": 402, "ru": "Тандзабуро Тодзима хочет стать Наездником в маске", "orig": "Toujima Tanzaburou wa Kamen Rider ni Naritai"}, {"id": 403, "ru": "Танец клинка элементалиста", "orig": "Seireitsukai no Blade Dance"}, {"id": 404, "ru": "Твоя форма", "orig": "Your Forma"}, {"id": 405, "ru": "Тёмная луна: Кровавый алтарь", "orig": "Dark Moon: Tsuki no Saidan"}, {"id": 406, "ru": "Темнее чёрного", "orig": "Darker than Black"}, {"id": 407, "ru": "Тёмное прошлое перевоплощённой злодейки", "orig": "Tensei Akujo no Kuro Rekishi"}, {"id": 408, "ru": "Тёмный дворецкий: Зелёная ведьма", "orig": "Kuroshitsuji: Midori no Majo-hen"}, {"id": 409, "ru": "Тёмный демон", "orig": "Tougen Anki"}, {"id": 410, "ru": "Терраса кафе богинь", "orig": "Megami no Cafe Terrace"}, {"id": 411, "ru": "Технолайз", "orig": "Texhnolyze"}, {"id": 412, "ru": "Титосэ внутри бутылки рамунэ", "orig": "Chitose-kun wa Ramune Bin no Naka"}, {"id": 413, "ru": "Токийские вороны", "orig": "Tokyo Ravens"}, {"id": 414, "ru": "Токийские мстители", "orig": "Tokyo Revengers"}, {"id": 415, "ru": "Тоннель в лето, выход прощаний", "orig": "Natsu e no Tunnel, Sayonara no Deguchi"}, {"id": 416, "ru": "ТораДора!", "orig": "Toradora!"}, {"id": 417, "ru": "Ты — хозяин, я — слуга", "orig": "Kimi ga Aruji de Shitsuji ga Ore De: They Are My Noble Masters"}, {"id": 418, "ru": "Тяжелый Объект", "orig": "Heavy Object"}, {"id": 419, "ru": "У Коми проблемы с общением", "orig": "Komi-san wa, Comyushou desu"}, {"id": 420, "ru": "У меня мало друзей: Эпизод 0", "orig": "Boku wa Tomodachi ga Sukunai Episode 0"}, {"id": 421, "ru": "У меня нет любовницы! (А, может, и есть?!)", "orig": "Watashi ga Koibito ni Nareru Wake Nai jan, Muri Muri! (※Muri ja Nakatta!?)"}, {"id": 422, "ru": "Убийца гоблинов", "orig": "Goblin Slayer"}, {"id": 423, "ru": "Удзаки хочет тусоваться!", "orig": "Uzaki-chan wa Asobitai!"}, {"id": 424, "ru": "Улица демонов", "orig": "Zhen Hun Jie"}, {"id": 425, "ru": "Унеси меня на Луну", "orig": "Tonikaku Kawaii"}, {"id": 426, "ru": "Учитель Ёваёва", "orig": "Yowayowa Sensei"}, {"id": 427, "ru": "Учитель-мизантроп в классе нелюдей", "orig": "Jingai Kyoushitsu no Ningengirai Kyoushi"}, {"id": 428, "ru": "Фан-клуб Кирио", "orig": "Kirio Fanclub"}, {"id": 429, "ru": "Фантастический мир с обращённым в красавицу мужчиной и…", "orig": "Fantasy Bishoujo Juniku Ojisan to"}, {"id": 430, "ru": "Фарс из убийства девушки-нежити", "orig": "Undead Girl Murder Farce"}, {"id": 431, "ru": "Фермерская жизнь в ином мире", "orig": "Isekai Nonbiri Nouka"}, {"id": 432, "ru": "Фури-кури", "orig": "FLCL"}, {"id": 433, "ru": "Хëка", "orig": "Hyouka: You can't escape"}, {"id": 434, "ru": "Хана расцветает подобно Сюре", "orig": "Hana wa Saku, Shura no Gotoku"}, {"id": 435, "ru": "Ханаори хочет драться даже после перерождения", "orig": "Hanaori-san wa Tensei shitemo Kenka ga Shitai"}, {"id": 436, "ru": "Хантер Х Хантер: Пилотная серия", "orig": "Hunter x Hunter Pilot"}, {"id": 437, "ru": "Хеллсинг: Война с нечистью", "orig": "Hellsing"}, {"id": 438, "ru": "Хочу любить тебя до самой смерти", "orig": "Kimi ga Shinu made Koi wo Shitai"}, {"id": 439, "ru": "Храм: Никто не может жить в одиночестве", "orig": "Temple"}, {"id": 440, "ru": "Хроники людей и демонов", "orig": "Kijin Gentoushou"}, {"id": 441, "ru": "Хроники непобедимого Бахамута", "orig": "Saijaku Muhai no Bahamut"}, {"id": 442, "ru": "Худшая работа «оценщика» оказалась самой сильной", "orig": "Fuguushoku \"Kanteishi\" ga Jitsu wa Saikyou Datta"}, {"id": 443, "ru": "Цугаи загробного мира", "orig": "Yomi no Tsugai"}, {"id": 444, "ru": "Человек-бензопила", "orig": "Chainsaw Man"}, {"id": 445, "ru": "Человек-бензопила: Резе", "orig": "Chainsaw Man Movie: Reze-hen"}, {"id": 446, "ru": "Человек-невидимка и обычная девушка: Эти двое скоро станут мужем и женой", "orig": "Toumei Otoko to Ningen Onna: Sonouchi Fuufu ni Naru Futari"}, {"id": 447, "ru": "Чёрная кошка и класс ведьм", "orig": "Kuroneko to Majo no Kyoushitsu"}, {"id": 448, "ru": "Чёрный факел", "orig": "Black Torch"}, {"id": 449, "ru": "Четыре рыцаря", "orig": "Si Ge Yongzhe"}, {"id": 450, "ru": "Шарлотта", "orig": "Charlotte"}, {"id": 451, "ru": "Школа мертвецов", "orig": "Highschool of the Dead"}, {"id": 452, "ru": "Школа строгого режима", "orig": "Prison School"}, {"id": 453, "ru": "Эльфийская песнь", "orig": "Elfen Lied"}, {"id": 454, "ru": "Эта девушка милая... но опасная?", "orig": "Jirai nan desu ka? Chihara-san"}, {"id": 455, "ru": "Эта фарфоровая кукла влюбилась 2", "orig": "Sono Bisque Doll wa Koi wo Suru Season 2"}, {"id": 456, "ru": "Это не романтическая комедия с подругой детства", "orig": "Osananajimi to wa Love Comedy ni Naranai"}, {"id": 457, "ru": "Это путешествие", "orig": "Zatsu Tabi: That's Journey"}, {"id": 458, "ru": "Этот глупый свин не понимает мечту Санта-Клауса", "orig": "Seishun Buta Yarou wa Santa Claus no Yume wo Minai"}, {"id": 459, "ru": "Эхо террора", "orig": "Zankyou no Terror"}, {"id": 460, "ru": "Юна и горячие источники с призраками", "orig": "Yuragi-sou no Yuuna-san OVA"}, {"id": 461, "ru": "Юна из гостиницы Юраги", "orig": "Yuragi-sou no Yuuna-
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  try { tg.expand(); } catch (e) {}
+}
+
+const STORAGE_KEY_LIST = 'anixart_film_roulette_list_v1';
+let animePool = loadInitialPool();
+let usedIds = new Set();
+let historyItems = [];
+let laneCount = 1;
+let isSpinning = false;
+let soundEnabled = true;
+let vibroEnabled = true;
+let currentResults = [null, null];
+let activeCoverAnime = null;
+
+const FRAME_HEIGHT = 118;
+const VIEWPORT_HEIGHT = 330;
+const CENTER_OFFSET = (VIEWPORT_HEIGHT / 2) - (FRAME_HEIGHT / 2);
+
+function loadInitialPool() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_LIST);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return [...DEFAULT_ANIME];
+}
+
+function savePool(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+let audioCtx = null;
+function playTick(pitchFactor = 1) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520 * pitchFactor, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.032);
+    gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.032);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.035);
+  } catch (e) {}
+}
+
+function playWinFanfare() {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      const t = audioCtx.currentTime + idx * 0.075;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.07, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.23);
+    });
+  } catch (e) {}
+}
+
+function triggerTickVibration(intensity = 'light') {
+  if (!vibroEnabled) return;
+  try {
+    if (tg && tg.HapticFeedback) {
+      if (intensity === 'heavy') {
+        tg.HapticFeedback.impactOccurred('heavy');
+      } else if (intensity === 'medium') {
+        tg.HapticFeedback.impactOccurred('medium');
+      } else {
+        tg.HapticFeedback.selectionChanged();
+      }
+      return;
+    }
+  } catch (e) {}
+  if (navigator.vibrate) {
+    try { navigator.vibrate(intensity === 'heavy' ? 25 : 8); } catch (e) {}
+  }
+}
+
+function triggerWinVibration() {
+  if (!vibroEnabled) return;
+  try {
+    if (tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred) {
+      tg.HapticFeedback.notificationOccurred('success');
+      return;
+    }
+  } catch (e) {}
+  if (navigator.vibrate) {
+    try { navigator.vibrate([35, 45, 70]); } catch (e) {}
+  }
+}
+
+function initSprockets() {
+  [0, 1].forEach(idx => {
+    const left = document.getElementById('sprocketsL' + idx);
+    const right = document.getElementById('sprocketsR' + idx);
+    left.innerHTML = '';
+    right.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const h1 = document.createElement('div');
+      h1.className = 'hole';
+      const h2 = document.createElement('div');
+      h2.className = 'hole';
+      left.appendChild(h1);
+      right.appendChild(h2);
+    }
+  });
+}
+
+function getAvailableCandidates() {
+  const exclude = document.getElementById('excludeWatchedCheck').checked;
+  if (!exclude) return animePool;
+  const filtered = animePool.filter(item => !usedIds.has(item.id));
+  if (filtered.length === 0) {
+    usedIds.clear();
+    showToast('Все тайтлы уже выпадали — круг обновлён!');
+    return animePool;
+  }
+  return filtered;
+}
+
+function pickRandomAnime(candidates, forbiddenIds = new Set()) {
+  const pool = candidates.filter(a => !forbiddenIds.has(a.id));
+  const source = pool.length > 0 ? pool : candidates;
+  return source[Math.floor(Math.random() * source.length)];
+}
+
+function buildFrameEl(item, frameIdx) {
+  const div = document.createElement('div');
+  div.className = 'film-frame';
+  const tc = `00:${String(Math.floor(frameIdx / 24)).padStart(2, '0')}:${String((frameIdx % 24)).padStart(2, '0')}`;
+  div.setAttribute('data-tc', tc);
+  div.innerHTML = `
+    <div class="frame-num">#${item.id}</div>
+    <div class="frame-title-ru">${escapeHtml(item.ru)}</div>
+    <div class="frame-title-orig">${escapeHtml(item.orig)}</div>
+  `;
+  return div;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderIdleReel(laneIdx) {
+  const track = document.getElementById('track' + laneIdx);
+  track.innerHTML = '';
+  const sample = animePool.slice(0, 7);
+  sample.forEach((item, i) => track.appendChild(buildFrameEl(item, i)));
+  const y = CENTER_OFFSET - FRAME_HEIGHT;
+  track.style.transform = `translate3d(0, ${y}px, 0)`;
+}
+
+function updateStatusText() {
+  const leftCount = Math.max(0, animePool.length - usedIds.size);
+  document.getElementById('poolStatus').textContent =
+    `Всего: ${animePool.length} • Доступно в круге: ${leftCount}`;
+}
+
+function updateHistoryUI() {
+  const listEl = document.getElementById('historyList');
+  const countEl = document.getElementById('historyCount');
+  countEl.textContent = historyItems.length;
+  if (historyItems.length === 0) {
+    listEl.innerHTML = '<span style="font-size:12.5px; color:var(--text-muted);">Пока пусто — запусти плёнку, чтобы поймать тайтл на вечер!</span>';
+    return;
+  }
+  listEl.innerHTML = '';
+  historyItems.slice().reverse().forEach(item => {
+    const chip = document.createElement('button');
+    chip.className = 'history-chip';
+    chip.textContent = `#${item.id} ${item.ru}`;
+    chip.title = item.orig;
+    chip.addEventListener('click', () => openCoverModal(item));
+    listEl.appendChild(chip);
+  });
+}
+
+function spinLane(laneIdx, targetAnime, durationMs, extraCycles) {
+  return new Promise(resolve => {
+    const track = document.getElementById('track' + laneIdx);
+    const card = document.getElementById('stripCard' + laneIdx);
+    card.classList.remove('has-result', 'chosen');
+
+    const candidates = animePool.length > 0 ? animePool : DEFAULT_ANIME;
+    const totalFrames = Math.max(24, extraCycles * 10 + 14);
+    const winnerIndex = totalFrames - 3;
+
+    const framesData = [];
+    for (let i = 0; i < totalFrames; i++) {
+      if (i === winnerIndex) {
+        framesData.push(targetAnime);
+      } else {
+        framesData.push(candidates[Math.floor(Math.random() * candidates.length)]);
+      }
+    }
+
+    track.innerHTML = '';
+    const fragment = document.createDocumentFragment();
+    framesData.forEach((item, i) => fragment.appendChild(buildFrameEl(item, i)));
+    track.appendChild(fragment);
+
+    const startY = CENTER_OFFSET - FRAME_HEIGHT;
+    const endY = CENTER_OFFSET - (winnerIndex * FRAME_HEIGHT);
+    const startTime = performance.now();
+    let lastPassedFrame = -1;
+
+    function easeOutQuint(t) {
+      return 1 - Math.pow(1 - t, 5);
+    }
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      const eased = easeOutQuint(progress);
+      const currentY = startY + (endY - startY) * eased;
+
+      track.style.transform = `translate3d(0, ${currentY}px, 0)`;
+
+      const centerPos = -currentY + CENTER_OFFSET;
+      const currentFrameIdx = Math.floor(centerPos / FRAME_HEIGHT);
+      if (currentFrameIdx > lastPassedFrame && currentFrameIdx >= 0 && currentFrameIdx < framesData.length) {
+        lastPassedFrame = currentFrameIdx;
+        const speedRatio = 1 - progress;
+        playTick(0.85 + speedRatio * 0.45);
+        if (progress > 0.72) {
+          triggerTickVibration(progress > 0.9 ? 'medium' : 'light');
+        }
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        track.style.transform = `translate3d(0, ${endY}px, 0)`;
+        const winEl = track.children[winnerIndex];
+        if (winEl) winEl.classList.add('winner-frame');
+        card.classList.add('has-result');
+        resolve(targetAnime);
+      }
+    }
+
+    requestAnimationFrame(step);
+  });
+}
+
+async function startSpin() {
+  if (isSpinning || animePool.length === 0) return;
+  isSpinning = true;
+  currentResults = [null, null];
+  document.getElementById('spinBtn').disabled = true;
+  document.getElementById('stripCard0').classList.remove('chosen');
+  document.getElementById('stripCard1').classList.remove('chosen');
+
+  const candidates = getAvailableCandidates();
+  const pick1 = pickRandomAnime(candidates);
+  currentResults[0] = pick1;
+
+  if (laneCount === 1) {
+    await spinLane(0, pick1, 2550, 3);
+    usedIds.add(pick1.id);
+    updateStatusText();
+    recordHistory(pick1);
+    playWinFanfare();
+    triggerWinVibration();
+    isSpinning = false;
+    document.getElementById('spinBtn').disabled = false;
+    openCoverModal(pick1);
+  } else {
+    const forbiddenForSecond = new Set([pick1.id]);
+    const pick2 = pickRandomAnime(candidates, forbiddenForSecond);
+    currentResults[1] = pick2;
+
+    await Promise.all([
+      spinLane(0, pick1, 2450, 3),
+      spinLane(1, pick2, 2900, 4)
+    ]);
+
+    playWinFanfare();
+    triggerWinVibration();
+    isSpinning = false;
+    document.getElementById('spinBtn').disabled = false;
+    showToast('Обе плёнки остановились! Нажми «Выбрать эту обложку» на понравившейся.');
+  }
+}
+
+function selectDualWinner(laneIdx) {
+  const chosen = currentResults[laneIdx];
+  if (!chosen) return;
+  document.getElementById('stripCard0').classList.toggle('chosen', laneIdx === 0);
+  document.getElementById('stripCard1').classList.toggle('chosen', laneIdx === 1);
+  usedIds.add(chosen.id);
+  updateStatusText();
+  recordHistory(chosen);
+  triggerTickVibration('medium');
+  openCoverModal(chosen);
+}
+
+function recordHistory(item) {
+  historyItems.push(item);
+  updateHistoryUI();
+}
+
+const COVER_EMOJIS = ['❄️', '🎄', '✨', '🎞️', '🌙', '⭐', '🔥', '🎀'];
+function openCoverModal(item) {
+  activeCoverAnime = item;
+  const emoji = COVER_EMOJIS[item.id % COVER_EMOJIS.length];
+  document.getElementById('coverEmoji').textContent = emoji;
+  document.getElementById('coverIndexTag').textContent = `#${String(item.id).padStart(3, '0')} • ANIXART BOOKMARK`;
+  document.getElementById('coverTitleRu').textContent = item.ru;
+  document.getElementById('coverTitleOrig').textContent = item.orig;
+  document.getElementById('coverModal').classList.add('open');
+  launchConfettiBurst();
+}
+
+function closeCoverModal() {
+  document.getElementById('coverModal').classList.remove('open');
+}
+
+document.getElementById('closeCoverBtn').addEventListener('click', closeCoverModal);
+document.getElementById('coverModal').addEventListener('click', (e) => {
+  if (e.target.id === 'coverModal') closeCoverModal();
+});
+
+document.getElementById('copyTitleBtn').addEventListener('click', async () => {
+  if (!activeCoverAnime) return;
+  const text = `${activeCoverAnime.ru} (${activeCoverAnime.orig})`;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Название скопировано!');
+  } catch (e) {
+    showToast('Не удалось скопировать');
+  }
+});
+
+document.getElementById('sendToTgBtn').addEventListener('click', () => {
+  if (!activeCoverAnime) return;
+  const payload = JSON.stringify({
+    action: 'selected_anime',
+    id: activeCoverAnime.id,
+    ru: activeCoverAnime.ru,
+    orig: activeCoverAnime.orig
+  });
+  if (tg && typeof tg.sendData === 'function') {
+    try {
+      tg.sendData(payload);
+      showToast('Отправлено в чат Telegram!');
+      return;
+    } catch (e) {}
+  }
+  showToast(`Выбрано: ${activeCoverAnime.ru}`);
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (isSpinning) return;
+    laneCount = Number(btn.dataset.lanes);
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const grid = document.getElementById('stripsGrid');
+    const card1 = document.getElementById('stripCard1');
+    if (laneCount === 2) {
+      grid.classList.add('dual-mode');
+      card1.style.display = 'block';
+      renderIdleReel(1);
+    } else {
+      grid.classList.remove('dual-mode');
+      card1.style.display = 'none';
+    }
+    triggerTickVibration('light');
+  });
+});
+
+document.querySelectorAll('.pick-strip-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const idx = Number(btn.dataset.pick);
+    selectDualWinner(idx);
+  });
+});
+
+document.getElementById('spinBtn').addEventListener('click', startSpin);
+
+document.getElementById('soundToggle').addEventListener('click', (e) => {
+  soundEnabled = !soundEnabled;
+  e.currentTarget.classList.toggle('active', soundEnabled);
+  e.currentTarget.textContent = soundEnabled ? '🔊 Звук' : '🔇 Тихо';
+});
+
+document.getElementById('vibroToggle').addEventListener('click', (e) => {
+  vibroEnabled = !vibroEnabled;
+  e.currentTarget.classList.toggle('active', vibroEnabled);
+  if (vibroEnabled) triggerTickVibration('medium');
+});
+
+document.getElementById('resetSessionBtn').addEventListener('click', () => {
+  usedIds.clear();
+  historyItems = [];
+  updateStatusText();
+  updateHistoryUI();
+  showToast('Сессия сброшена!');
+});
+
+document.getElementById('importCsvBtn').addEventListener('click', () => {
+  document.getElementById('csvInput').click();
+});
+
+document.getElementById('csvInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const text = String(ev.target.result || '');
+    const parsed = parseAnimeFile(text);
+    if (parsed.length > 0) {
+      animePool = parsed;
+      savePool(animePool);
+      usedIds.clear();
+      historyItems = [];
+      updateStatusText();
+      updateHistoryUI();
+      renderIdleReel(0);
+      if (laneCount === 2) renderIdleReel(1);
+      showToast(`Загружено тайтлов: ${parsed.length}!`);
+    } else {
+      showToast('Не удалось прочитать список из файла');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+  e.target.value = '';
+});
+
+function parseAnimeFile(rawText) {
+  const cleaned = rawText.replace(/^\uFEFF/, '').trim();
+  if (!cleaned) return [];
+
+  if (cleaned.startsWith('[')) {
+    try {
+      const arr = JSON.parse(cleaned);
+      if (Array.isArray(arr)) {
+        const mapped = arr.map((item, i) => {
+          if (typeof item === 'string') {
+            return { id: i + 1, ru: item.trim(), orig: '' };
+          }
+          if (item && typeof item === 'object') {
+            const ru = String(item.ru || item.title_ru || item.title || item.name || '').trim();
+            const orig = String(item.orig || item.title_orig || item.original || '').trim();
+            const id = Number(item.id) || (i + 1);
+            if (ru || orig) return { id, ru: ru || orig, orig };
+          }
+          return null;
+        }).filter(Boolean);
+        if (mapped.length > 0) return mapped;
+      }
+    } catch (e) {}
+  }
+
+  const lines = cleaned.split(/\r\n|\r|\n/);
+  const result = [];
+  let autoId = 1;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (i === 0 && /^#?,?Русское название/i.test(line)) continue;
+
+    const fields = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let j = 0; j < line.length; j++) {
+      const ch = line[j];
+      if (ch === '"') {
+        if (inQuotes && line[j + 1] === '"') {
+          cur += '"';
+          j++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        fields.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    fields.push(cur.trim());
+
+    if (fields.length >= 2 && /^\d+$/.test(fields[0])) {
+      const id = Number(fields[0]);
+      const ru = fields[1] || fields[2] || '';
+      const orig = fields[2] || '';
+      if (ru) {
+        result.push({ id, ru, orig });
+        autoId = Math.max(autoId, id + 1);
+        continue;
+      }
+    }
+
+    const plain = line.replace(/^["']|["']$/g, '').trim();
+    if (plain) {
+      result.push({ id: autoId++, ru: plain, orig: '' });
+    }
+  }
+
+  return result;
+}
+
+const snowCanvas = document.getElementById('snowCanvas');
+const sCtx = snowCanvas.getContext('2d');
+let flakes = [];
+let confettiPieces = [];
+
+function resizeSnow() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeSnow);
+resizeSnow();
+
+for (let i = 0; i < 42; i++) {
+  flakes.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: 1.2 + Math.random() * 2.4,
+    vy: 0.45 + Math.random() * 1.05,
+    vx: -0.3 + Math.random() * 0.6,
+    alpha: 0.25 + Math.random() * 0.55
+  });
+}
+
+function launchConfettiBurst() {
+  const colors = ['#ff5a79', '#ffd166', '#5ef2c6', '#9be7ff', '#ffffff'];
+  const cx = snowCanvas.width / 2;
+  const cy = snowCanvas.height * 0.35;
+  for (let i = 0; i < 65; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2.5 + Math.random() * 7;
+    confettiPieces.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2.5,
+      size: 5 + Math.random() * 5,
+      color: colors[i % colors.length],
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.25,
+      life: 1
+    });
+  }
+}
+
+function animateParticles() {
+  sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+  flakes.forEach(f => {
+    f.x += f.vx;
+    f.y += f.vy;
+    if (f.y > snowCanvas.height) {
+      f.y = -8;
+      f.x = Math.random() * window.innerWidth;
+    }
+    if (f.x < 0) f.x = snowCanvas.width;
+    if (f.x > snowCanvas.width) f.x = 0;
+
+    sCtx.beginPath();
+    sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sCtx.fillStyle = `rgba(226, 242, 255, ${f.alpha})`;
+    sCtx.fill();
+  });
+
+  for (let i = confettiPieces.length - 1; i >= 0; i--) {
+    const p = confettiPieces[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.16;
+    p.vx *= 0.99;
+    p.rot += p.vRot;
+    p.life -= 0.014;
+
+    if (p.life <= 0 || p.y > snowCanvas.height + 20) {
+      confettiPieces.splice(i, 1);
+      continue;
+    }
+
+    sCtx.save();
+    sCtx.translate(p.x, p.y);
+    sCtx.rotate(p.rot);
+    sCtx.globalAlpha = Math.max(0, p.life);
+    sCtx.fillStyle = p.color;
+    sCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+    sCtx.restore();
+  }
+
+  requestAnimationFrame(animateParticles);
+}
+
+initSprockets();
+updateStatusText();
+updateHistoryUI();
+renderIdleReel(0);
+animateParticles();
+</script>
+</body>
+</html>
