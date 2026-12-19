@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Аниме-Киноплёнка</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f1322;
+      --card: rgba(24, 30, 52, 0.9);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f5ff;
+      --muted: #98a2c3;
+      --accent1: #ff5f8d;
+      --accent2: #ffb347;
+      --gold: #ffd45c;
+      --genre-accent: #ffd45c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 95, 141, 0.2), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(79, 172, 254, 0.18), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      padding: 14px 12px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Гирлянда */
+    .garland {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 10px 6px;
+    }
+    .bulb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      animation: glow 1.8s infinite alternate ease-in-out;
+    }
+    .bulb:nth-child(4n+1) { background: #ff5f8d; box-shadow: 0 0 10px #ff5f8d; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ffd45c; box-shadow: 0 0 10px #ffd45c; animation-delay: .4s; }
+    .bulb:nth-child(4n+3) { background: #6fd3ff; box-shadow: 0 0 10px #6fd3ff; animation-delay: .8s; }
+    .bulb:nth-child(4n+4) { background: #5ee6a8; box-shadow: 0 0 10px #5ee6a8; animation-delay: 1.2s; }
+
+    @keyframes glow {
+      from { opacity: 0.45; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1.1); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      flex: 1;
+      min-width: 92px;
+      padding: 9px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, background 0.2s, border-color 0.2s;
+    }
+    .pill:active { transform: scale(0.96); }
+    .pill.active {
+      border-color: var(--gold);
+      background: rgba(255, 212, 92, 0.16);
+    }
+
+    /* Чипсы выбора жанра с индивидуальной подсветкой */
+    .genre-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .genre-chips {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .genre-chips::-webkit-scrollbar { display: none; }
+    .genre-chip {
+      --chip-color: #ffd45c;
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .genre-chip:active { transform: scale(0.96); }
+    .genre-chip.active {
+      color: #fff;
+      border-color: var(--chip-color);
+      background: color-mix(in srgb, var(--chip-color) 26%, rgba(24, 30, 52, 0.9));
+      box-shadow: 0 0 12px color-mix(in srgb, var(--chip-color) 42%, transparent);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      padding: 9px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .spin-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255, 95, 141, 0.35);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .spin-btn:active { transform: scale(0.98); }
+    .spin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .options {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .checkbox-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold);
+    }
+    .mini-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .reset-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reset-btn:active { transform: scale(0.96); }
+
+    /* Киноплёнки */
+    .reels-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .reels-grid.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .reel-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--genre-accent);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      transition: color 0.25s;
+    }
+
+    .film-viewport {
+      position: relative;
+      height: 290px;
+      background: #090b12;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--genre-accent) 35%, rgba(255, 255, 255, 0.12));
+      transition: border-color 0.25s;
+    }
+
+    /* Перфорация по бокам */
+    .film-viewport::before,
+    .film-viewport::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      z-index: 3;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 8px,
+        rgba(255, 255, 255, 0.16) 8px,
+        rgba(255, 255, 255, 0.16) 18px,
+        transparent 18px,
+        transparent 28px
+      );
+    }
+    .film-viewport::before { left: 4px; }
+    .film-viewport::after { right: 4px; }
+
+    /* Лёгкий CRT-сканлайн и едва заметный шум без backdrop-filter */
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.028) 0px,
+          rgba(255, 255, 255, 0.028) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(0, 0, 0, 0.025) 2px,
+          transparent 4px
+        );
+      opacity: 0.7;
+    }
+
+    /* Центральная рамка выбора */
+    .selector-frame {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      top: 50%;
+      height: 92px;
+      transform: translateY(-50%);
+      border: 2px solid var(--genre-accent);
+      border-radius: 12px;
+      box-shadow:
+        0 0 18px color-mix(in srgb, var(--genre-accent) 42%, transparent),
+        inset 0 0 12px color-mix(in srgb, var(--genre-accent) 20%, transparent);
+      z-index: 4;
+      pointer-events: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .selector-frame::before,
+    .selector-frame::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 6px solid transparent;
+    }
+    .selector-frame::before {
+      left: -14px;
+      border-left-color: var(--genre-accent);
+    }
+    .selector-frame::after {
+      right: -14px;
+      border-right-color: var(--genre-accent);
+    }
+
+    .film-strip {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      top: 0;
+      will-change: transform;
+    }
+
+    .frame-item {
+      height: 92px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+    .frame-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .frame-meta {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Градиент сверху и снизу */
+    .fade-top, .fade-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 60px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .fade-top { top: 0; background: linear-gradient(to bottom, #090b12, transparent); }
+    .fade-bottom { bottom: 0; background: linear-gradient(to top, #090b12, transparent); }
+
+    /* История последних выпавших */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .history-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .history-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .history-strip::-webkit-scrollbar { display: none; }
+    .history-chip {
+      flex-shrink: 0;
+      max-width: 190px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .history-chip:active { transform: scale(0.96); }
+    .history-empty {
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.8;
+    }
+
+    /* Модалка и свечение при победе */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #181f38;
+      border: 1px solid rgba(255, 212, 92, 0.55);
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes crtFlash {
+      0% {
+        opacity: 0;
+        transform: scale(0.95);
+        filter: brightness(1.85);
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.015);
+        filter: brightness(1.22);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1);
+      }
+    }
+
+    @keyframes winPulse {
+      0% {
+        box-shadow:
+          0 0 0 1px rgba(255, 95, 141, 0.45),
+          0 0 20px rgba(255, 95, 141, 0.32),
+          0 0 42px rgba(255, 179, 71, 0.18);
+      }
+      50% {
+        box-shadow:
+          0 0 0 1px rgba(255, 212, 92, 0.85),
+          0 0 32px rgba(255, 95, 141, 0.6),
+          0 0 60px rgba(255, 179, 71, 0.36);
+      }
+      100% {
+        box-shadow:
+          0 0 0 1px rgba(255, 95, 141, 0.45),
+          0 0 20px rgba(255, 95, 141, 0.32),
+          0 0 42px rgba(255, 179, 71, 0.18);
+      }
+    }
+
+    .modal.win-modal--open {
+      animation:
+        crtFlash 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        winPulse 2.4s ease-in-out 0.38s infinite;
+    }
+
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: var(--gold);
+    }
+    .result-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .result-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .result-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .result-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--gold);
+      opacity: 0.9;
+    }
+    .result-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .res-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .res-btn:active { transform: scale(0.96); }
+    .res-btn.watched {
+      border-color: rgba(255, 95, 141, 0.45);
+      background: rgba(255, 95, 141, 0.14);
+    }
+    .res-btn.watched.done {
+      border-color: rgba(94, 230, 168, 0.6);
+      background: rgba(94, 230, 168, 0.16);
+      color: #b7ffdd;
+    }
+
+    .modal-footer {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .modal-secondary {
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-close {
+      padding: 11px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-share {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid rgba(111, 211, 255, 0.4);
+      border-radius: 12px;
+      background: rgba(111, 211, 255, 0.12);
+      color: #d7f2ff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 26, 46, 0.96);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+    }
+    .status-toast.show { opacity: 1; }
+
+    #fileInput { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="garland" aria-hidden="true">
+      <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+      <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+      <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+      <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    </div>
+
+    <div class="card">
+      <div class="header">
+        <div class="logo">🎞️</div>
+        <div>
+          <h1>Аниме-Киноплёнка 🎄</h1>
+          <div class="subtitle" id="countLabel">Загружено тайтлов: 0</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="pill active" id="soundBtn" type="button">🔊 Звук</button>
+        <button class="pill active" id="vibroBtn" type="button">📳 Вибро</button>
+        <button class="pill" id="uploadBtn" type="button">📁 Файл</button>
+      </div>
+      <input type="file" id="fileInput" accept=".json,.csv,.txt" />
+    </div>
+
+    <div class="card">
+      <div class="genre-title">Жанр рулетки</div>
+      <div class="genre-chips" id="genreChips"></div>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" id="mode1Btn" type="button">1 плёнка</button>
+        <button class="mode-btn" id="mode2Btn" type="button">2 плёнки рядом</button>
+      </div>
+
+      <button class="spin-btn" id="spinBtn" type="button">❄️ Крутить плёнку</button>
+
+      <div class="options">
+        <label class="checkbox-label">
+          <input type="checkbox" id="noRepeatChk" checked />
+          Не повторять в сессии
+        </label>
+        <div class="mini-actions">
+          <button class="reset-btn" id="resetBtn" type="button">↻ Сброс сессии</button>
+          <button class="reset-btn" id="restoreWatchedBtn" type="button">👁 Просмотренные: 0</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="reels-grid" id="reelsGrid">
+      <div class="card">
+        <div class="reel-title">🎬 ПЛЁНКА №1</div>
+        <div class="film-viewport">
+          <div class="fade-top"></div>
+          <div class="fade-bottom"></div>
+          <div class="selector-frame"></div>
+          <div class="crt-overlay"></div>
+          <div class="film-strip" id="strip1"></div>
+        </div>
+      </div>
+
+      <div class="card" id="reelCard2" style="display:none;">
+        <div class="reel-title">🎬 ПЛЁНКА №2</div>
+        <div class="film-viewport">
+          <div class="fade-top"></div>
+          <div class="fade-bottom"></div>
+          <div class="selector-frame"></div>
+          <div class="crt-overlay"></div>
+          <div class="film-strip" id="strip2"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="history-header">
+        <div class="history-title">Недавно выпадало</div>
+        <button class="reset-btn" id="clearHistoryBtn" type="button" style="padding:3px 9px;font-size:11px;">Очистить</button>
+      </div>
+      <div class="history-strip" id="historyStrip"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalCard">
+      <h2>🎉 Выпало на просмотр!</h2>
+      <div id="modalResults"></div>
+      <button class="modal-share" id="shareBtn" type="button">📤 Поделиться результатом</button>
+      <div class="modal-footer">
+        <button class="modal-secondary" id="rerollBtn" type="button">🎲 Перекрутить</button>
+        <button class="modal-close" id="modalCloseBtn" type="button">Отлично</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-toast" id="toast"></div>
+
+  <script>
+    (() => {
+      // Безопасная инициализация Telegram WebApp
+      let tg = null;
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          tg = window.Telegram.WebApp;
+          tg.ready();
+          tg.expand();
+        }
+      } catch (e) {
+        console.warn("Telegram WebApp API недоступен:", e);
+      }
+
+      const STORAGE_KEYS = {
+        genre: "anime_roulette_genre_v2",
+        watched: "anime_roulette_watched_v2",
+        history: "anime_roulette_history_v2"
+      };
+
+      const GENRE_COLORS = {
+        "Все": "#ffd45c",
+        "Экшен": "#ff6b6b",
+        "Психология": "#b388ff",
+        "Sci-Fi": "#4dd0e1",
+        "Фэнтези": "#69f0ae",
+        "Комедия": "#ffd45c",
+        "Драма": "#ff79b0",
+        "Романтика": "#ff85c0",
+        "Спорт": "#ffb347",
+        "Меха": "#64b5f6",
+        "Разное": "#a8b4d0",
+        "Свой список": "#90caf9"
+      };
+
+      const GENRE_ORDER = ["Все", "Экшен", "Психология", "Sci-Fi", "Фэнтези", "Комедия", "Драма", "Разное"];
+
+      // Каталог с поддержкой нескольких жанров (genres: [...])
+      const DEFAULT_ANIME = [
+        { title: "Атака титанов", genres: ["Экшен", "Фэнтези", "Драма"] },
+        { title: "Стальной алхимик: Братство", genres: ["Экшен", "Фэнтези", "Драма"] },
+        { title: "Охотник × Охотник (2011)", genres: ["Экшен", "Фэнтези"] },
+        { title: "Магическая битва", genres: ["Экшен", "Фэнтези"] },
+        { title: "Клинок, рассекающий демонов", genres: ["Экшен", "Фэнтези"] },
+        { title: "Ван-Пис", genres: ["Экшен", "Комедия", "Фэнтези"] },
+        { title: "Моб Психо 100", genres: ["Экшен", "Комедия"] },
+        { title: "Гуррен-Лаганн", genres: ["Экшен", "Sci-Fi"] },
+        { title: "Сага о Винланде", genres: ["Экшен", "Драма"] },
+        { title: "Человек-бензопила", genres: ["Экшен", "Психология"] },
+        { title: "Ванпанчмен", genres: ["Экшен", "Комедия"] },
+        { title: "Бездомный бог", genres: ["Экшен", "Фэнтези", "Комедия"] },
+        { title: "Тетрадь смерти", genres: ["Психология", "Экшен"] },
+        { title: "Монстр", genres: ["Психология", "Драма"] },
+        { title: "Код Гиас", genres: ["Психология", "Sci-Fi", "Экшен"] },
+        { title: "Психопаспорт", genres: ["Психология", "Sci-Fi"] },
+        { title: "Обещанный Неверленд (1 сезон)", genres: ["Психология", "Фэнтези"] },
+        { title: "Город, в котором меня нет", genres: ["Психология", "Драма"] },
+        { title: "Агент паранойи", genres: ["Психология"] },
+        { title: "Идеальная грусть", genres: ["Психология", "Драма"] },
+        { title: "Кайдзи", genres: ["Психология", "Драма"] },
+        { title: "Эксперименты Лэйн", genres: ["Психология", "Sci-Fi"] },
+        { title: "Врата Штейна", genres: ["Sci-Fi", "Психология", "Драма"] },
+        { title: "Ковбой Бибоп", genres: ["Sci-Fi", "Экшен", "Драма"] },
+        { title: "Евангелион", genres: ["Sci-Fi", "Психология", "Драма"] },
+        { title: "Призрак в доспехах: Синдром одиночки", genres: ["Sci-Fi", "Психология"] },
+        { title: "86: Восемьдесят шесть", genres: ["Sci-Fi", "Экшен", "Драма"] },
+        { title: "Сделано в Бездне", genres: ["Sci-Fi", "Фэнтези", "Драма"] },
+        { title: "Киберпанк: Бегущие по краю", genres: ["Sci-Fi", "Экшен", "Драма"] },
+        { title: "Триган (1998)", genres: ["Sci-Fi", "Экшен", "Комедия"] },
+        { title: "Паразит: Учение о жизни", genres: ["Sci-Fi", "Экшен", "Психология"] },
+        { title: "Легенда о героях Галактики", genres: ["Sci-Fi", "Драма"] },
+        { title: "Провожающая в последний путь Фрирен", genres: ["Фэнтези", "Драма"] },
+        { title: "Re:Zero. Жизнь с нуля в альтернативном мире", genres: ["Фэнтези", "Психология", "Драма"] },
+        { title: "Реинкарнация безработного", genres: ["Фэнтези", "Драма"] },
+        { title: "О моём перерождении в слизь", genres: ["Фэнтези", "Комедия"] },
+        { title: "Берсерк (1997)", genres: ["Фэнтези", "Экшен", "Драма"] },
+        { title: "Подземелье вкусностей", genres: ["Фэнтези", "Комедия"] },
+        { title: "Мастера Меча Онлайн (1 сезон)", genres: ["Фэнтези", "Sci-Fi", "Экшен"] },
+        { title: "Восхождение героя щита (1–2 сезон)", genres: ["Фэнтези", "Экшен"] },
+        { title: "Повелитель", genres: ["Фэнтези", "Экшен"] },
+        { title: "Убийца гоблинов", genres: ["Фэнтези", "Экшен"] },
+        { title: "Двенадцать королевств", genres: ["Фэнтези", "Драма"] },
+        { title: "Гинтама", genres: ["Комедия", "Экшен", "Sci-Fi"] },
+        { title: "Госпожа Кагуя: В любви как на войне", genres: ["Комедия", "Драма"] },
+        { title: "Одинокий рокер!", genres: ["Комедия"] },
+        { title: "Коносуба", genres: ["Комедия", "Фэнтези"] },
+        { title: "Необъятный океан", genres: ["Комедия"] },
+        { title: "Ох уж этот экстрасенс Сайки Кусуо!", genres: ["Комедия", "Sci-Fi"] },
+        { title: "Мелочи жизни", genres: ["Комедия"] },
+        { title: "Семья шпиона", genres: ["Комедия", "Экшен"] },
+        { title: "Путь домохозяина", genres: ["Комедия"] },
+        { title: "Фури-Кури", genres: ["Комедия", "Sci-Fi", "Экшен"] },
+        { title: "Girls und Panzer", genres: ["Комедия", "Экшен"] },
+        { title: "Волейбол!!", genres: ["Комедия", "Драма"] },
+        { title: "Форма голоса", genres: ["Драма"] },
+        { title: "Твоё имя", genres: ["Драма", "Фэнтези"] },
+        { title: "Твоя апрельская ложь", genres: ["Драма"] },
+        { title: "Вайолет Эвергарден", genres: ["Драма"] },
+        { title: "Кланнад: Продолжение истории", genres: ["Драма", "Комедия"] },
+        { title: "Эта фарфоровая кукла влюбилась", genres: ["Драма", "Комедия"] },
+        { title: "Хоримия", genres: ["Драма", "Комедия"] },
+        { title: "Нана", genres: ["Драма"] },
+        { title: "Могила светлячков", genres: ["Драма"] },
+        { title: "Этот глупый свин не понимает мечту девочки-зайки", genres: ["Драма", "Психология"] },
+        { title: "100 девушек, которые очень-очень-очень-очень-очень сильно тебя любят", genres: ["Комедия", "Драма"], meta: "Kimi no koto ga daidaidaidaidai suki na 100-nin no Kanojo" },
+        { title: "FX Воин Куруми", genres: ["Экшен"], meta: "FX Senshi Kurumi-chan" },
+        { title: "ORESUKI. Да как меня можешь любить только ты?", genres: ["Драма"], meta: "Ore wo Suki nano wa Omae dake ka yo" },
+        { title: "Re:Zero. Жизнь с нуля в альтернативном мире 3", genres: ["Фэнтези", "Драма"], meta: "Re:Zero kara Hajimeru Isekai Seikatsu 3nd Season" },
+        { title: "Авантюрист, пожирающий демонов: Я единственный, кто становится сильнее, пожирая монстров", genres: ["Экшен", "Психология", "Фэнтези"], meta: "Mamonogurai no Boukensha: Ore dake Mamono wo Kuratte Tsuyoku Naru" },
+        { title: "Агенты четырёх сезонов: Весенний танец", genres: ["Экшен", "Драма"], meta: "Shunkashuutou Daikousha: Haru no Mai" },
+        { title: "Адский режим: Геймер, который любит спидран, становится бесподобным в параллельном мире с устаревшими настройками", genres: ["Психология", "Фэнтези", "Комедия"], meta: "Hell Mode: Yarikomizuki no Gamer wa Hai Settei no Isekai de Musou suru" },
+        { title: "Адский учитель Нубэ", genres: ["Психология", "Комедия"], meta: "Jigoku Sensei Nube (Movie)" },
+        { title: "Аккуратная и симпатичная девочка в моей новой школе — подруга детства, с которой я играл, думая, что она мальчик", genres: ["Психология", "Комедия"], meta: "Tenkou-saki no Seiso Karen na Bishoujo ga, Mukashi Danshi to Omotte Issho ni Asonda Osananajimi Datta Ken" },
+        { title: "Акудама Драйв", genres: ["Разное"], meta: "Akudama Drive" },
+        { title: "Амнезия сумеречной девы", genres: ["Разное"], meta: "Tasogare Otome x Amnesia" },
+        { title: "Ангел кровопролития", genres: ["Разное"], meta: "Satsuriku no Tenshi" },
+        { title: "Ангел-полицейский", genres: ["Разное"], meta: "Angel Cop" },
+        { title: "Арифурэта: Сильнейший ремесленник в мире", genres: ["Драма"], meta: "Arifureta Shokugyou de Sekai Saikyou" },
+        { title: "Ателье колдовских колпаков", genres: ["Разное"], meta: "Tongari Boushi no Atelier" },
+        { title: "Басня", genres: ["Разное"], meta: "The Fable" },
+        { title: "Башня бога", genres: ["Разное"], meta: "Kami no Tou" },
+        { title: "Бездарная Нана", genres: ["Разное"], meta: "Munou na Nana" },
+        { title: "Безымянная память", genres: ["Драма"], meta: "Unnamed Memory" },
+        { title: "Белого мага, изгнанного из команды героя, подобрал авантюрист ранга S: Этот белый маг слишком нестандартный", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Yuusha Party wo Tsuihou sareta Shiromadoushi, S-Rank Boukensha ni Hirowareru: Kono Shiromadoushi ga Kikakugai Sugiru" },
+        { title: "Берсерк", genres: ["Экшен"], meta: "Kenpuu Denki Berserk" },
+        { title: "Бесклассовый герой: Да мне всё равно не нужны эти ваши умения", genres: ["Экшен", "Фэнтези"], meta: "Mushoku no Eiyuu: Betsu ni Skill Nanka Iranakatta n da ga" },
+        { title: "Бесполезный дежурный и школьница со слишком короткой юбкой", genres: ["Комедия"], meta: "Ponkotsu Fuuki Iin to Skirt-take ga Futekisetsu na JK no Hanashi" },
+        { title: "Битва через 5 секунд после встречи", genres: ["Экшен", "Комедия"], meta: "Deatte 5-byou de Battle" },
+        { title: "Блич", genres: ["Разное"], meta: "Bleach" },
+        { title: "Богиня благословляет этот прекрасный мир", genres: ["Фэнтези", "Драма"], meta: "Kono Subarashii Sekai ni Shukufuku wo!" },
+        { title: "Богиня жаждет игр", genres: ["Психология", "Фэнтези"], meta: "Kami wa Game ni Ueteiru" },
+        { title: "Боевой отряд «Полный провал»", genres: ["Драма"], meta: "Sentai Daishikkaku" },
+        { title: "Божественный сад у поместья Кусуноки", genres: ["Драма"], meta: "Kami no Niwatsuki Kusunoki-tei" },
+        { title: "Больше, чем пара, меньше, чем любовники", genres: ["Драма"], meta: "Fuufu Ijou, Koibito Miman." },
+        { title: "Борьба в прямом эфире", genres: ["Разное"], meta: "Kenka Dokugaku" },
+        { title: "Ботан Камиина, пьяная внешность — цветок лилии", genres: ["Разное"], meta: "Kamiina Botan, Yoeru Sugata wa Yuri no Hana" },
+        { title: "Брачный токсин", genres: ["Разное"], meta: "Marriagetoxin" },
+        { title: "Бронированные воины Вотомы", genres: ["Экшен"], meta: "Soukou Kihei Votoms" },
+        { title: "Быть Героиней", genres: ["Экшен"], meta: "To Be Heroine" },
+        { title: "Бэм", genres: ["Разное"], meta: "Bem" },
+        { title: "В команде героя была милая девушка, так что я признался ей", genres: ["Экшен", "Фэнтези", "Комедия"], meta: "Yuusha Party ni Kawaii Ko ga Ita node, Kokuhaku shitemita" },
+        { title: "В лес, где мерцают светлячки", genres: ["Разное"], meta: "Hotarubi no Mori e" },
+        { title: "Вавилон", genres: ["Разное"], meta: "Babylon" },
+        { title: "Вас снова убили, мистер детектив", genres: ["Психология"], meta: "Mata Korosarete Shimatta no desu ne, Tantei-sama" },
+        { title: "Ведьма и чудовище", genres: ["Фэнтези"], meta: "Majo to Yajuu" },
+        { title: "Ведьмина магия в деле", genres: ["Фэнтези"], meta: "Witch Craft Works" },
+        { title: "Ведьмнадзор", genres: ["Фэнтези"], meta: "Witch Watch" },
+        { title: "Великие помыслы Оды Нобуны", genres: ["Разное"], meta: "Oda Nobuna no Yabou" },
+        { title: "Великий из бродячих псов", genres: ["Разное"], meta: "Bungou Stray Dogs" },
+        { title: "Великолепный парк Амаги", genres: ["Фэнтези"], meta: "Amagi Brilliant Park" },
+        { title: "Величайший Повелитель Демонов перерождается как типичное ничтожество", genres: ["Фэнтези"], meta: "Shijou Saikyou no Daimaou, Murabito A ni Tensei suru" },
+        { title: "Вершина хаоса", genres: ["Разное"], meta: "Chaos;Head" },
+        { title: "Ветролом", genres: ["Разное"], meta: "Wind Breaker" },
+        { title: "Ветролом 2", genres: ["Разное"], meta: "Wind Breaker Season 2" },
+        { title: "Вечеринка мертвецов: Пропавшая запись", genres: ["Разное"], meta: "Corpse Party: Missing Footage" },
+        { title: "Вечность Югурэ", genres: ["Разное"], meta: "Towa no Yuugure" },
+        { title: "Виви: Песнь флюоритового глаза", genres: ["Разное"], meta: "Vivy: Fluorite Eye's Song" },
+        { title: "Власть книжного червя", genres: ["Разное"], meta: "Honzuki no Gekokujou: Shisho ni Naru Tame ni wa Shudan o Erande Iraremasen TV-1" },
+        { title: "Военная хроника маленькой девочки", genres: ["Разное"], meta: "Youjo Senki" },
+        { title: "Возрождающие", genres: ["Разное"], meta: "Re:Creators" },
+        { title: "Волчица и пряности: Торговец встречает мудрую волчицу", genres: ["Разное"], meta: "Ookami to Koushinryou: Merchant Meets the Wise Wolf" },
+        { title: "Волчица и семеро друзей", genres: ["Разное"], meta: "Ookami-san to Shichinin no Nakama-tachi" },
+        { title: "Волшебница Мадока Магика", genres: ["Фэнтези"], meta: "Mahou Shoujo Madoka Magiсa" },
+        { title: "Волшебные сёстры Лулутто Лилли", genres: ["Фэнтези", "Драма"], meta: "Mahou no Shimai Lulutto Lilly" },
+        { title: "Вольный стиль!", genres: ["Разное"], meta: "Free!" },
+        { title: "Врата: Там бьются наши воины", genres: ["Экшен", "Драма"], meta: "Gate: Jieitai Kanochi nite, Kaku Tatakaeri" },
+        { title: "Время пыток, принцесса!", genres: ["Sci-Fi", "Фэнтези"], meta: "Himesama \"Goumon\" no Jikan desu" },
+        { title: "Вторая юность Хайбары", genres: ["Психология"], meta: "Haibara-kun no Tsuyokute Seishun New Game" },
+        { title: "Галактика по соседству", genres: ["Sci-Fi"], meta: "Otonari ni Ginga" },
+        { title: "Гаргантия: на просторах зелёной планеты", genres: ["Разное"], meta: "Suisei no Gargantia" },
+        { title: "Гачиакута", genres: ["Разное"], meta: "Gachiakuta" },
+        { title: "Где те девушки, что были бы добры к отаку?", genres: ["Комедия", "Драма"], meta: "Otaku ni Yasashii Gal wa Inai!?" },
+        { title: "Гениальный целитель, который исцелял в одно мгновение, но был изгнан как бесполезный, теперь наслаждается жизнью в качестве тёмного целителя", genres: ["Драма"], meta: "Isshun de Chiryou shiteita noni Yakutatazu to Tsuihou sareta Tensai Chiyushi, Yami Healer toshite Tanoshiku Ikiru" },
+        { title: "Герой-мерзавец", genres: ["Экшен", "Фэнтези"], meta: "Yuusha no Kuzu" },
+        { title: "ГигаРоуд - Пылающий защитник человечества", genres: ["Разное"], meta: "Neppu Kairiku Bushi Road" },
+        { title: "Гинтама: Джамп Феста 2005", genres: ["Драма"], meta: "Gintama: Nanigoto mo Saiyo ga Kanjin nano de Tasho Senobisuru Kurai ga Choudoyoi" },
+        { title: "Глейпнир", genres: ["Разное"], meta: "Gleipnir" },
+        { title: "Гносия", genres: ["Разное"], meta: "Gnosia" },
+        { title: "Голубая шкатулка", genres: ["Разное"], meta: "Ao no Hako" },
+        { title: "Горничная, которая просто любит покушать", genres: ["Комедия", "Драма"], meta: "Maid-san wa Taberu dake" },
+        { title: "Город, в котором ты живешь", genres: ["Разное"], meta: "Kimi no Iru Machi" },
+        { title: "Грабитель", genres: ["Разное"], meta: "Plunderer" },
+        { title: "Гридмен", genres: ["Разное"], meta: "SSSS.Gridman" },
+        { title: "Гуррен-Лаганн, пронзающий небеса", genres: ["Разное"], meta: "Tengen Toppa Gurren Lagann" },
+        { title: "Да, я паук, и что же?", genres: ["Разное"], meta: "Kumo Desu ga, Nani ka?" },
+        { title: "Даже копия способна влюбиться", genres: ["Драма"], meta: "Replica datte, Koi wo Suru" },
+        { title: "Даже у студсовета есть косяки!", genres: ["Драма"], meta: "Seitokai ni mo Ana wa Aru!" },
+        { title: "Данганронпа: Школа надежды и безнадёжные школьники", genres: ["Комедия"], meta: "Danganronpa: Kibou no Gakuen to Zetsubou no Koukousei The Animation" },
+        { title: "Двадцать две седьмых", genres: ["Разное"], meta: "Nanabun no Nijuuni" },
+        { title: "Две стороны сэйю радио", genres: ["Разное"], meta: "Seiyuu Radio no Uraomote" },
+        { title: "Девичьи похождения после конца света", genres: ["Разное"], meta: "Shoujo Shuumatsu Ryokou" },
+        { title: "Девочка, которая видит это", genres: ["Разное"], meta: "Mieruko-chan" },
+        { title: "Девушка на час 4", genres: ["Комедия", "Драма"], meta: "Kanojo, Okarishimasu 4rd Season" },
+        { title: "Девушка, в которую я влюбился на Окинаве, говорит на слишком сильном диалекте, и с ней трудно иметь дело", genres: ["Комедия", "Драма"], meta: "Okinawa de Suki ni Natta Ko ga Hougen Sugite Tsurasugiru" },
+        { title: "Девушки-пони: Славное дерби", genres: ["Комедия", "Драма"], meta: "Uma Musume: Pretty Derby (TV)" },
+        { title: "Девять: Корона правителя", genres: ["Разное"], meta: "9: Ruler's Crown" },
+        { title: "Дело Арне", genres: ["Разное"], meta: "Arne no Jikenbo" },
+        { title: "Департамент сверхъестественных дел", genres: ["Разное"], meta: "Mayonaka no Occult Koumuin" },
+        { title: "Деревенская глубинка", genres: ["Разное"], meta: "Non Non Biyori" },
+        { title: "Дети семьи Сиундзи", genres: ["Разное"], meta: "Shiunji-ke no Kodomotachi" },
+        { title: "Для тебя, Бессмертный", genres: ["Психология"], meta: "Fumetsu no Anata e" },
+        { title: "Дневник наблюдений за моей невестой, провозгласившей себя злодейкой", genres: ["Фэнтези", "Драма"], meta: "Jishou Akuyaku Reijou na Konyakusha no Kansatsu Kiroku" },
+        { title: "Дни проходят, а еда по-прежнему хороша", genres: ["Комедия"], meta: "Hibi wa Sugiredo Meshi Umashi" },
+        { title: "Дни Сакамото", genres: ["Разное"], meta: "Sakamoto Days" },
+        { title: "Добро пожаловать в ад, Ирума!", genres: ["Разное"], meta: "Mairimashita! Iruma-kun" },
+        { title: "Добро пожаловать в класс превосходства", genres: ["Разное"], meta: "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e" },
+        { title: "Доктор для девушек-монстров", genres: ["Психология", "Фэнтези", "Комедия"], meta: "Monster Musume no Oishasan" },
+        { title: "Доктор Стоун", genres: ["Разное"], meta: "Dr. Stone" },
+        { title: "Дом, в котором щебечет Кудзима", genres: ["Драма"], meta: "Kujima Utaeba Ie Hororo" },
+        { title: "Домашний репетитор герцогини", genres: ["Фэнтези"], meta: "Koujo Denka no Kateikyoushi" },
+        { title: "Домашняя Девушка", genres: ["Комедия", "Драма"], meta: "Domestic na Kanojo" },
+        { title: "Дороро", genres: ["Разное"], meta: "Dororo" },
+        { title: "Дочка босса и её нянька", genres: ["Разное"], meta: "Kumichou Musume to Sewagakari" },
+        { title: "Дочь короля демонов слишком добрая!!", genres: ["Фэнтези"], meta: "Maou no Musume wa Yasashisugiru!!" },
+        { title: "Дочь моей мачехи — моя бывшая девушка", genres: ["Комедия", "Драма"], meta: "Mamahaha no Tsurego ga Motokano datta" },
+        { title: "Драгоценности Рури", genres: ["Разное"], meta: "Ruri no Houseki" },
+        { title: "Дракон Раджа", genres: ["Экшен", "Фэнтези"], meta: "Long Zu" },
+        { title: "Дракон-горничная госпожи Кобаяси", genres: ["Экшен", "Фэнтези", "Комедия"], meta: "Kobayashi-san Chi no Maid Dragon" },
+        { title: "Другой мир не может противостоять силе мгновенной смерти", genres: ["Психология", "Фэнтези", "Драма"], meta: "Sokushi Cheat ga Saikyou sugite, Isekai no Yatsura ga Marude Aite ni Naranai n desu ga" },
+        { title: "Дюрарара!!", genres: ["Разное"], meta: "Durarara!!" },
+        { title: "Железные дороги Дикого Запада", genres: ["Разное"], meta: "Early Reins" },
+        { title: "Жизнь в манга-кафе на одном татами!", genres: ["Комедия", "Драма"], meta: "Ichijouma Mankitsugurashi!" },
+        { title: "Жизнь с моей сводной сестрой", genres: ["Драма"], meta: "Gimai Seikatsu" },
+        { title: "Жизнь сорокалетнего мужчины в другом мире", genres: ["Фэнтези", "Драма"], meta: "Around 40 Otoko no Isekai Tsuuhan" },
+        { title: "За Гранью", genres: ["Драма"], meta: "Kyoukai no Kanata" },
+        { title: "За небрежной молодой девушкой ухаживает бывший жених её сестры", genres: ["Фэнтези", "Комедия", "Драма"], meta: "Zutaboro Reijou wa Ane no Moto Konyakusha ni Dekiai sareru" },
+        { title: "Забота об одарённой девушке: В престижной школе, полной высококлассных учеников, я буду тайно заботиться о самой красивой девушке (не имеющей никаких жизненных навыков)", genres: ["Фэнтези", "Комедия", "Драма"], meta: "Saijo no Osewa: Takane no Hanadarake na Meimonkou de, Gakuin Ichi no Ojousama (Seikatsu Nouryoku Kaimu) wo Kagenagara Osewa suru Koto ni Narimashita" },
+        { title: "Заботливая 800-летняя жена!", genres: ["Драма"], meta: "Sewayaki Kitsune no Senko-san" },
+        { title: "Заботы запертой принцессы вампиров", genres: ["Фэнтези", "Драма"], meta: "Hikikomari Kyuuketsuki no Monmon" },
+        { title: "Зависимая девушка: Передозировка", genres: ["Комедия", "Драма"], meta: "Needy Girl Overdose" },
+        { title: "Звёздное дитя", genres: ["Sci-Fi"], meta: "Oshi no Ko" },
+        { title: "Злодейка наслаждается своей седьмой жизнью в качестве свободолюбивой невесты во вражеской стране", genres: ["Фэнтези", "Драма"], meta: "Loop 7-kaime no Akuyaku Reijou wa, Moto Tekikoku de Jiyuu Kimama na Hanayome Seikatsu wo Mankitsu suru" },
+        { title: "Золотая Пора", genres: ["Sci-Fi"], meta: "Golden Time" },
+        { title: "Золотое божество", genres: ["Разное"], meta: "Golden Kamuy" },
+        { title: "Зомбиапокалипсис и список из 100 дел, что я выполню перед смертью", genres: ["Психология", "Драма"], meta: "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto" },
+        { title: "Зомбилэнд-Сага", genres: ["Разное"], meta: "Zombieland Saga" },
+        { title: "Игра Дарвина", genres: ["Психология"], meta: "Darwin's Game" },
+        { title: "Игра друзей", genres: ["Психология"], meta: "Tomodachi Game" },
+        { title: "Игра лжецов", genres: ["Психология"], meta: "Liar Game" },
+        { title: "Играй, Эуфониум!", genres: ["Психология"], meta: "Hibike! Euphonium" },
+        { title: "ИД: Вторжение", genres: ["Драма"], meta: "ID:Invaded" },
+        { title: "Идеальная пара", genres: ["Разное"], meta: "Absolute Duo" },
+        { title: "Из завтрашнего дня разноцветного мира", genres: ["Драма"], meta: "Irozuku Sekai no Ashita kara" },
+        { title: "Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры", genres: ["Экшен", "Психология"], meta: "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru" },
+        { title: "Изобрази отвращение и покажи мне свои трусики", genres: ["Разное"], meta: "Iya na Kao sare nagara Opantsu Misete Moraitai" },
+        { title: "Индекс волшебства", genres: ["Разное"], meta: "To Aru Majutsu no Index" },
+        { title: "Инициал Ди: Стадия первая", genres: ["Разное"], meta: "Initial D First Stage" },
+        { title: "Инцидент Дарвина", genres: ["Разное"], meta: "Darwin Jihen" },
+        { title: "Искусственный отбор", genres: ["Разное"], meta: "Triage X" },
+        { title: "Истории монстров", genres: ["Психология", "Фэнтези"], meta: "Bakemonogatari" },
+        { title: "История Коноханы", genres: ["Разное"], meta: "Konohana Kitan" },
+        { title: "История о дедушке и бабушке, которые вернулись к своей молодости", genres: ["Разное"], meta: "Jiisan Baasan Wakagaeru" },
+        { title: "История о перекуре за супермаркетом", genres: ["Разное"], meta: "Super no Ura de Yani Suu Futari" },
+        { title: "История о служащем, который стал одним из четырех Небесных Царей, когда отправился в другой мир", genres: ["Фэнтези", "Драма"], meta: "Salaryman ga Isekai ni Ittara Shitennou ni Natta Hanashi" },
+        { title: "История электричества в двадцатом веке", genres: ["Sci-Fi"], meta: "Nijusseiki Denki Mokuroku: Eureka Evrika" },
+        { title: "Кае не страшно", genres: ["Разное"], meta: "Kaya-chan wa Kowakunai" },
+        { title: "Кайдзю №8", genres: ["Разное"], meta: "Kaijuu 8-gou" },
+        { title: "Камера, мотор! Фильм о монстрах", genres: ["Психология", "Фэнтези", "Драма"], meta: "Kai Pai La! Guaishou Da Dianying" },
+        { title: "Канан до чёртиков проста", genres: ["Разное"], meta: "Kanan-sama wa Akumade Choroi" },
+        { title: "Карманы лета", genres: ["Драма"], meta: "Summer Pockets" },
+        { title: "Квартет из альтернативного мира", genres: ["Фэнтези", "Драма"], meta: "Isekai Quartet" },
+        { title: "Кейджо!!!!!!!!", genres: ["Разное"], meta: "Keijo!!!!!!!!" },
+        { title: "Киберпанк: Бегущие по краю 2", genres: ["Sci-Fi"], meta: "Cyberpunk: Edgerunners 2" },
+        { title: "Киноманка Помпо", genres: ["Драма"], meta: "Eiga Daisuki Pompo-san" },
+        { title: "Кланнад", genres: ["Разное"], meta: "Clannad" },
+        { title: "Класс убийц: Джамп Феста 2013", genres: ["Экшен"], meta: "Ansatsu Kyoushitsu: Jump Festa 2013 Special" },
+        { title: "Клинки Хранителей", genres: ["Разное"], meta: "Biao Ren" },
+        { title: "Клинок зла", genres: ["Экшен"], meta: "Übel Blatt" },
+        { title: "Князь тьмы с задней парты", genres: ["Фэнтези"], meta: "Ichiban Ushiro no Daimaou" },
+        { title: "Когда плачут цикады", genres: ["Разное"], meta: "Higurashi no Naku Koro ni" },
+        { title: "Код Гиас: Восстание Лелуша", genres: ["Разное"], meta: "Code Geass: Lelouch of the Rebellion" },
+        { title: "Кокпит", genres: ["Разное"], meta: "The Cockpit" },
+        { title: "Корзинка фруктов", genres: ["Разное"], meta: "Fruits Basket" },
+        { title: "Королева, ставшая причиной трагедии, сделает для народа всё, что в её силах 2", genres: ["Фэнтези"], meta: "Higeki no Genkyou to Naru Saikyou Gedou Last Boss Joou wa Tami no Tame ni Tsukushimasu Season 2" },
+        { title: "Королевская игра", genres: ["Психология", "Фэнтези"], meta: "Ousama Game The Animation" },
+        { title: "Кот и дракон", genres: ["Экшен", "Фэнтези", "Комедия"], meta: "Neko to Ryuu" },
+        { title: "Кошачий рай OVA", genres: ["Комедия"], meta: "Nekopara OVA" },
+        { title: "Кошечка из Сакурасо", genres: ["Драма"], meta: "Sakurasou no Pet na Kanojo" },
+        { title: "Красный, белый, чёрный, жёлтый: Ледяная империя", genres: ["Разное"], meta: "RWBY: Hyousetsu Teikoku" },
+        { title: "Красотки-головорезы: Игра со смертью", genres: ["Психология"], meta: "Mezzo DSA" },
+        { title: "Кресло-танк", genres: ["Разное"], meta: "Tank Chair" },
+        { title: "Кровавый парень", genres: ["Драма"], meta: "Blood Lad" },
+        { title: "Кровь: Последний вампир", genres: ["Разное"], meta: "Blood: The Last Vampire" },
+        { title: "Крутой учитель Онидзука", genres: ["Комедия"], meta: "Great Teacher Onizuka" },
+        { title: "Кэйон!", genres: ["Разное"], meta: "K-On!" },
+        { title: "Лабиринт Грисайи", genres: ["Разное"], meta: "Grisaia no Meikyuu: Caprice no Mayu 0" },
+        { title: "Лазарь", genres: ["Разное"], meta: "Lazarus" },
+        { title: "Лазурный путь", genres: ["Разное"], meta: "Azur Lane" },
+        { title: "Легенда о Гранкресте", genres: ["Разное"], meta: "Grancrest Senki" },
+        { title: "Ледяная стена", genres: ["Разное"], meta: "Koori no Jouheki" },
+        { title: "Ледяные кости", genres: ["Драма"], meta: "Touhai: Ura Rate Mahjong Touhai Roku" },
+        { title: "Лепестки реинкарнации", genres: ["Фэнтези"], meta: "Reincarnation no Kaben" },
+        { title: "Летнее время", genres: ["Sci-Fi", "Драма"], meta: "Summertime Render" },
+        { title: "Летний призрак", genres: ["Психология", "Драма"], meta: "Summer Ghost" },
+        { title: "Ликорис Рикоил", genres: ["Разное"], meta: "Lycoris Recoil" },
+        { title: "Линия дьявола", genres: ["Разное"], meta: "Devil's Line" },
+        { title: "Ловец бейсбольного поля!", genres: ["Разное"], meta: "Ballpark de Tsukamaete!" },
+        { title: "Ложные выводы", genres: ["Разное"], meta: "Kyokou Suiri" },
+        { title: "Лунное путешествие приведёт к новому миру", genres: ["Фэнтези", "Драма"], meta: "Tsuki ga Michibiku Isekai Douchuu" },
+        { title: "Лучший в мире ассасин, переродившийся в другом мире как аристократ", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru" },
+        { title: "Люби меня, Скотина!", genres: ["Драма"], meta: "Maji de Watashi ni Koi Shinasai!!" },
+        { title: "Любовная болезнь Хананои", genres: ["Драма"], meta: "Hananoi-kun to Koi no Yamai" },
+        { title: "Любовь Валькирий", genres: ["Драма"], meta: "Val x Love" },
+        { title: "Любовь и прочие неприятности", genres: ["Драма"], meta: "To Love-Ru -Trouble-" },
+        { title: "Любовь похожа на прошедший дождь", genres: ["Драма"], meta: "Koi wa Ameagari no You ni" },
+        { title: "Маг-обманщик из другого мира", genres: ["Психология", "Фэнтези", "Драма"], meta: "Isekai Cheat Magician" },
+        { title: "Магазинчик ужасов", genres: ["Психология"], meta: "Petshop of Horrors" },
+        { title: "Магическая революция перерождённой принцессы и гениальной юной леди", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Tensei Oujo To Tensai Reijou No Mahou Kakumei" },
+        { title: "Маленькие проказники", genres: ["Разное"], meta: "Little Busters!" },
+        { title: "Маленький гражданин", genres: ["Разное"], meta: "Shoushimin Series" },
+        { title: "Мао", genres: ["Разное"], meta: "Mao" },
+        { title: "Марш смерти под рапсодию параллельного мира", genres: ["Психология", "Фэнтези", "Драма"], meta: "Death March kara Hajimaru Isekai Kyousoukyoku" },
+        { title: "Мастер демонического клинка из академии «Святого Меча»", genres: ["Экшен", "Фэнтези"], meta: "Seiken Gakuin no Makentsukai" },
+        { title: "Мастер Муси", genres: ["Разное"], meta: "Mushishi" },
+        { title: "Мастера меча онлайн", genres: ["Экшен", "Sci-Fi"], meta: "Sword Art Online" },
+        { title: "Медуза не умеет плавать в ночи", genres: ["Разное"], meta: "Yoru no Kurage wa Oyogenai" },
+        { title: "Меланхолия Харухи Судзумии", genres: ["Психология"], meta: "Suzumiya Haruhi no Yuuutsu" },
+        { title: "Мемуары Ванитаса", genres: ["Разное"], meta: "Vanitas no Carte" },
+        { title: "Меня выгнали из гильдии героев, потому что я был плохим компаньоном, поэтому я решил неспешно жить в глуши", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Shin no Nakama ja Nai to Yuusha no Party wo Oidasareta node, Henkyou de Slow Life suru Koto ni Shimashita" },
+        { title: "Мерседес пропавшей луны: Я перевоплотилась в вампиршу-дворянку, но меня вот-вот бросят, так что я покорю подземелье", genres: ["Фэнтези", "Драма"], meta: "Kaketa Tsuki no Mercedes: Kyuuketsuki no Kizoku ni Tensei shita kedo Suteraresou nanode Dungeon wo Seiha suru" },
+        { title: "Месть Масамунэ!", genres: ["Разное"], meta: "Masamune-kun no Revenge" },
+        { title: "Механические руки", genres: ["Sci-Fi"], meta: "Mecha-ude (TV)" },
+        { title: "Меч и жезл Вистории", genres: ["Экшен"], meta: "Tsue to Tsurugi no Wistoria" },
+        { title: "Мечты летних дней", genres: ["Экшен"], meta: "Touhou Niji Sousaku Doujin Anime - Musou Kakyou OVA" },
+        { title: "Милый во Франксе", genres: ["Разное"], meta: "Darling in the FranXX" },
+        { title: "Мир отомэ-игр — это тяжёлый мир для мобов", genres: ["Психология", "Драма"], meta: "Otome Game Sekai wa Mob ni Kibishii Sekai desu" },
+        { title: "Мистика, юные девы и загадочное исчезновение", genres: ["Разное"], meta: "Kaii to Otome to Kamikakushi" },
+        { title: "Мифический дух: Хроники 2", genres: ["Фэнтези"], meta: "Seirei Gensouki 2nd Season" },
+        { title: "Младшая сестра моего друга досаждает", genres: ["Разное"], meta: "Tomodachi no Imouto ga Ore ni dake Uzai" },
+        { title: "Может ли существовать дружба между мужчиной и женщиной? (Нет, это не так!)", genres: ["Драма"], meta: "Danjo no Yuujou wa Seiritsu suru? (Iya, Shinai!!)" },
+        { title: "Мой статус убийцы очевидно превосходит геройский", genres: ["Экшен", "Фэнтези"], meta: "Ansatsusha de Aru Ore no Status ga Yuusha yori mo Akiraka ni Tsuyoi no da ga" },
+        { title: "Молчаливая ведьма: Тайна молчаливой колдуньи", genres: ["Психология", "Фэнтези"], meta: "Silent Witch: Chinmoku no Majo no Kakushigoto" },
+        { title: "Монолог фармацевта", genres: ["Разное"], meta: "Kusuriya no Hitorigoto" },
+        { title: "Монстр за соседней партой", genres: ["Психология", "Фэнтези"], meta: "Tonari no Kaibutsu-kun" },
+        { title: "Монстр хочет съесть меня", genres: ["Психология", "Фэнтези"], meta: "Watashi wo Tabetai, Hitodenashi" },
+        { title: "Моэ миссия", genres: ["Разное"], meta: "Outbreak Company" },
+        { title: "Моя геройская академия", genres: ["Экшен"], meta: "Boku no Hero Academia" },
+        { title: "Моя девушка не только милая", genres: ["Комедия", "Драма"], meta: "Kawaii dake ja Nai Shikimori-san" },
+        { title: "Моя история!", genres: ["Разное"], meta: "Ore Monogatari!!" },
+        { title: "Моя подруга-олениха, Нокотан", genres: ["Комедия"], meta: "Shikanoko Nokonoko Koshitantan" },
+        { title: "Мы - Воительницы с хвостиками", genres: ["Разное"], meta: "Ore, Twintail ni Narimasu" },
+        { title: "На самом деле я...", genres: ["Разное"], meta: "Jitsu wa Watashi wa..." },
+        { title: "Наказание: Панини", genres: ["Разное"], meta: "Zhan Shuang Panini" },
+        { title: "Насколько тяжёлые гантели ты сможешь поднять?", genres: ["Разное"], meta: "Dumbbell Nan Kilo Moteru?" },
+        { title: "Натюрморт в серых тонах", genres: ["Разное"], meta: "Grisaia no Kajitsu" },
+        { title: "Начало после конца", genres: ["Разное"], meta: "Saikyou no Ousama, Nidome no Jinsei wa Nani wo Suru?" },
+        { title: "Наша горничная слишком надоедлива!", genres: ["Комедия"], meta: "Uchi no Maid ga Uzasugiru!" },
+        { title: "Не слишком ли ты сладкая, Бог соли Сато?", genres: ["Экшен"], meta: "Shiotaiou no Satou-san ga Ore ni dake Amai" },
+        { title: "Не трогай меня, Котэсаси", genres: ["Экшен"], meta: "Sawaranaide Kotesashi-kun" },
+        { title: "Небесное вторжение", genres: ["Драма"], meta: "Tenkuu Shinpan" },
+        { title: "Невероятный новичок средних лет, прошедший тренировки на грани смерти", genres: ["Психология", "Фэнтези", "Комедия"], meta: "Shinmai Ossan Boukensha, Saikyou Party ni Shinu hodo Kitaerarete Muteki ni Naru" },
+        { title: "Невеста демона", genres: ["Фэнтези", "Драма"], meta: "Oni no Hanayome" },
+        { title: "Невеста чародея", genres: ["Фэнтези", "Драма"], meta: "Mahou Tsukai no Yome" },
+        { title: "Незнакомцы в другой жизни", genres: ["Драма"], meta: "Raise wa Tanin ga Ii" },
+        { title: "Некий ITEM тёмной стороны", genres: ["Разное"], meta: "Toaru Anbu no Item" },
+        { title: "Ненасытный Берсерк", genres: ["Экшен"], meta: "Boushoku no Berserk" },
+        { title: "Необъятные Небеса", genres: ["Разное"], meta: "IS: Infinite Stratos" },
+        { title: "Непонятый мастер ателье: Обычная история о бывшем помощнике в отряде героя, чьи навыки, кроме боевых, достигли SSS-ранга", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Kanchigai no Atelier Meister: Eiyuu Party no Moto Zatsuyougakari ga, Jitsu wa Sentou Igai ga SSS Rank Datta to Iu Yoku Aru Hanashi" },
+        { title: "Непорочная девушка", genres: ["Комедия", "Драма"], meta: "Ma La Nu Pei" },
+        { title: "Непринуждённая жизнь в другом мире экс-кандидата в герои, оказавшегося читером со второго уровня", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Lv2 kara Cheat datta Motoyuusha Kouho no Mattari Isekai Life" },
+        { title: "Непутёвый ученик в школе магии", genres: ["Фэнтези", "Комедия"], meta: "Mahouka Koukou no Rettousei" },
+        { title: "Несмотря на то, что я очень робкая благородная девушка, я приняла пари от своего хитрого жениха", genres: ["Фэнтези", "Комедия", "Драма"], meta: "Yowaki Max Reijou nanoni, Ratsuwan Konyakusha-sama no Kake ni Notte Shimatta" },
+        { title: "Несокрушимая механическая кукла", genres: ["Sci-Fi"], meta: "Unbreakable Machine Doll" },
+        { title: "Неужели ты думаешь, что кто-то вроде тебя сможет победить повелителя демонов?", genres: ["Фэнтези"], meta: "\"Omae Gotoki ga Maou ni Kateru to Omouna\" to Yuusha Party wo Tsuihou sareta node, Outo de Kimama ni Kurashitai" },
+        { title: "Неумелый сэмпай", genres: ["Комедия"], meta: "Bukiyou na Senpai" },
+        { title: "Ниер: Автомата — Версия 1.1а", genres: ["Экшен", "Sci-Fi"], meta: "NieR: Automata Ver 1.1a" },
+        { title: "Низкоуровневый персонаж Томодзаки", genres: ["Фэнтези"], meta: "Jaku-Chara Tomozaki-kun" },
+        { title: "Ниндзя Камуи", genres: ["Экшен"], meta: "Ninja Kamui" },
+        { title: "Новые врата", genres: ["Разное"], meta: "The New Gate" },
+        { title: "О движении Земли", genres: ["Драма"], meta: "Chi.: Chikyuu no Undou ni Tsuite" },
+        { title: "О моём перерождении в меч", genres: ["Экшен", "Фэнтези"], meta: "Tensei shitara Ken Deshita" },
+        { title: "Обычный роман в Цзюлуне", genres: ["Драма"], meta: "Kowloon Generic Romance" },
+        { title: "Одержимые смертью", genres: ["Психология"], meta: "Shigurui" },
+        { title: "Одна комната, солнечный свет, ангел", genres: ["Драма"], meta: "One Room, Hiatari Futsuu, Tenshi-tsuki" },
+        { title: "Однажды я стала принцессой", genres: ["Фэнтези"], meta: "Mofa Gongzhu de Xiao Fannao" },
+        { title: "Опасность в моём сердце", genres: ["Драма"], meta: "Boku no Kokoro no Yabai Yatsu" },
+        { title: "Операция: Семейка Ёдзакура", genres: ["Разное"], meta: "Yozakura-san Chi no Daisakusen" },
+        { title: "Освободите эту ведьму", genres: ["Фэнтези", "Драма"], meta: "Fangkai Nage Nuwu" },
+        { title: "Отель «Тасокарэ»", genres: ["Разное"], meta: "Tasokare Hotel" },
+        { title: "Отель для нелюдей", genres: ["Разное"], meta: "Hotel Inhumans" },
+        { title: "Очень приятно, Бог", genres: ["Экшен"], meta: "Kamisama Hajimemashita" },
+        { title: "Падшая с Небес: Ангел прихоти", genres: ["Разное"], meta: "Sora no Otoshimono" },
+        { title: "Парадоксальный навык «Мастер фруктов»: Навык, позволяющий есть бесконечное число фруктов (правда, вы умрёте, лишь откусив их)", genres: ["Фэнтези", "Комедия"], meta: "Hazure Skill \"Kinomi Master\": Skill no Mi (Tabetara Shinu) wo Mugen ni Taberareru You ni Natta Ken ni Tsuite" },
+        { title: "Парень, которым она увлечена, на самом деле не парень", genres: ["Драма"], meta: "Kininatteru Hito ga Otoko ja Nakatta" },
+        { title: "Первородный грех Такопи", genres: ["Разное"], meta: "Takopii no Genzai" },
+        { title: "Перевоплотился в седьмого принца, так что я буду совершенствовать свою магию, как захочу", genres: ["Фэнтези"], meta: "Tensei shitara Dainana Ouji Datta node, Kimama ni Majutsu wo Kiwamemasu" },
+        { title: "Перерождение в аристократа со способностью анализа", genres: ["Фэнтези"], meta: "Tensei Kizoku, Kantei Skill de Nariagaru" },
+        { title: "Перерождение: Монстр", genres: ["Психология", "Фэнтези"], meta: "Re:Monster" },
+        { title: "Персиковый мальчик, пришедший с другого побережья", genres: ["Разное"], meta: "Peach Boy Riverside" },
+        { title: "Песнь ночных сов", genres: ["Разное"], meta: "Yofukashi no Uta" },
+        { title: "Песнь ночных сов 2", genres: ["Разное"], meta: "Yofukashi no Uta 2" },
+        { title: "Песнь проклятия для святого рыцаря", genres: ["Экшен", "Психология", "Драма"], meta: "Seiken Tsukai no World Break" },
+        { title: "Пираты «Чёрной лагуны»", genres: ["Экшен"], meta: "Black Lagoon" },
+        { title: "Пламенная бригада пожарных", genres: ["Драма"], meta: "Enen no Shouboutai TV-1" },
+        { title: "Планетарианка: Мечта одинокой звёздочки", genres: ["Экшен", "Sci-Fi"], meta: "Planetarian: Chiisana Hoshi no Yume" },
+        { title: "Пластиковые воспоминания", genres: ["Драма"], meta: "Plastic Memories" },
+        { title: "Плач девичьей группы", genres: ["Разное"], meta: "Girls Band Cry" },
+        { title: "Плачущий призрак на пенсии", genres: ["Психология", "Драма"], meta: "Nageki no Bourei wa Intai shitai" },
+        { title: "Плод эволюции", genres: ["Драма"], meta: "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei" },
+        { title: "По велению адской сестры", genres: ["Психология", "Фэнтези", "Драма"], meta: "Shinmai Maou no Testament" },
+        { title: "Повар небесной гостиницы", genres: ["Разное"], meta: "Kakuriyo no Yadomeshi" },
+        { title: "Повесть о конце света", genres: ["Разное"], meta: "Shuumatsu no Walküre" },
+        { title: "Повесть о лунной принцессе", genres: ["Фэнтези", "Драма"], meta: "Lunar Legend Tsukihime" },
+        { title: "Повседневная жизнь одинокого двадцатидевятилетнего авантюриста", genres: ["Экшен", "Фэнтези", "Комедия"], meta: "29-sai Dokushin Chuuken Boukensha no Nichijou" },
+        { title: "Повседневная жизнь с девушками монстрами", genres: ["Психология", "Фэнтези", "Комедия"], meta: "Monster Musume no Iru Nichijou" },
+        { title: "Повседневная жизнь стажёра-мучителя", genres: ["Комедия", "Драма"], meta: "Goumon Baito-kun no Nichijou" },
+        { title: "Повседневная Жизнь Старшеклассников", genres: ["Комедия", "Драма"], meta: "Danshi Koukousei no Nichijou" },
+        { title: "Повторная жизнь", genres: ["Драма"], meta: "ReLIFE" },
+        { title: "Поднятие уровня в одиночку", genres: ["Фэнтези"], meta: "Ore dake Level Up na Ken" },
+        { title: "Пожалуйста, оденьтесь, Такаминэ", genres: ["Разное"], meta: "Haite Kudasai, Takamine-san" },
+        { title: "Пожиратель душ", genres: ["Разное"], meta: "Soul Eater" },
+        { title: "Пока ведьма не умрёт", genres: ["Фэнтези", "Комедия"], meta: "Aru Majo ga Shinu Made" },
+        { title: "Полуночный мотив сердца", genres: ["Драма"], meta: "Mayonaka Heart Tune" },
+        { title: "Последнее поле брани между тобой и мной, или Святая война сотворения мира", genres: ["Экшен", "Драма"], meta: "Kimi to Boku no Saigo no Senjou, Aruiwa Sekai ga Hajimaru Seisen" },
+        { title: "Последний призыватель", genres: ["Разное"], meta: "Zuihou de Zhaohuan Shi" },
+        { title: "Последний серафим", genres: ["Экшен"], meta: "Owari no Seraph" },
+        { title: "Похотливая Ао не может учиться", genres: ["Разное"], meta: "Midara na Ao-chan wa Benkyou ga Dekinai" },
+        { title: "Предложение короля", genres: ["Драма"], meta: "Ousama no Propose" },
+        { title: "Привлекая поцелуй", genres: ["Драма"], meta: "Engage Kiss" },
+        { title: "Приговорённый быть героем: Тюремные записи девять тысяч четвёртого штрафного отряда героев", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Yuusha-kei ni Shosu: Choubatsu Yuusha 9004-tai Keimu Kiroku" },
+        { title: "Призванный в другой мир во второй раз", genres: ["Фэнтези", "Драма"], meta: "Isekai Shoukan wa Nidome desu" },
+        { title: "Призрак в доспехах", genres: ["Психология"], meta: "Koukaku Kidoutai" },
+        { title: "Призрачный мир мириады цветов", genres: ["Разное"], meta: "Musaigen no Phantom World" },
+        { title: "Приключения Дигимонов", genres: ["Разное"], meta: "Digimon Adventure" },
+        { title: "Принц соседней страны обожает злодейку", genres: ["Фэнтези", "Драма"], meta: "Akuyaku Reijou wa Ringoku no Outaishi ni Dekiai sareru" },
+        { title: "Принцесса-рыцарь — невеста варвара", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Himekishi wa Barbaroi no Yome" },
+        { title: "Приоритет чудо-яйца", genres: ["Разное"], meta: "Wonder Egg Priority" },
+        { title: "Притворная Любовь", genres: ["Драма"], meta: "Nisekoi" },
+        { title: "Причина полюбить её", genres: ["Драма"], meta: "Aishang Ta de Liyou" },
+        { title: "Провожающая в последний путь Фрирен 2", genres: ["Разное"], meta: "Sousou no Frieren 2nd Season" },
+        { title: "Проект Кей", genres: ["Разное"], meta: "Project K" },
+        { title: "Просто потому что!", genres: ["Разное"], meta: "Just Because!" },
+        { title: "Прохождение параллельного мира вместе с богиней, у которой нет последователей: Слабейший маг среди одноклассников", genres: ["Фэнтези", "Драма"], meta: "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku" },
+        { title: "Прощай, жизнь дракона. Здравствуй, жизнь человека", genres: ["Экшен", "Фэнтези", "Драма"], meta: "Sayounara Ryuusei, Konnichiwa Jinsei" },
+        { title: "Пуля/Пуля", genres: ["Разное"], meta: "Bullet/Bullet" },
+        { title: "Путешествие Элейны", genres: ["Разное"], meta: "Majo no Tabitabi" },
+        { title: "Пять невест", genres: ["Драма"], meta: "Go-Toubun no Hanayome TV-1" },
+        { title: "Рагна Багровый", genres: ["Разное"], meta: "Ragna Crimson" },
+        { title: "Разгневанная леди поклялась отомстить: Я разрушу свою страну с помощью силы гримуара!", genres: ["Фэнтези"], meta: "Buchigire Reijou wa Houfuku wo Chikaimashita. Madousho no Chikara de Sokoku wo Tatakitsubushimasu" },
+        { title: "Рандеву с жизнью", genres: ["Драма"], meta: "Date a Live" },
+        { title: "Рёв байков!", genres: ["Разное"], meta: "Bakuon!!" },
+        { title: "Реинкарнация безработного: История о приключениях в другом мире", genres: ["Фэнтези", "Драма"], meta: "Mushoku Tensei: Isekai Ittara Honki Dasu" },
+        { title: "Реинкарнация безработного: История о приключениях в другом мире 2. Часть 2", genres: ["Фэнтези", "Драма"], meta: "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2" },
+        { title: "Рекомендация старшеклассника Ивамото", genres: ["Комедия", "Драма"], meta: "Iwamoto-senpai no Suisen" },
+        { title: "Розарио + Вампир", genres: ["Разное"], meta: "Rosario + Vampire" },
+        { title: "Розовая пора моей школьной жизни сплошной обман", genres: ["Психология", "Комедия", "Драма"], meta: "Yahari Ore no Seishun Love Comedy wa Machigatteiru" },
+        { title: "Рок — женская скромность", genres: ["Драма"], meta: "Rock wa Lady no Tashinami deshite" },
+        { title: "Романтическая комедия, в которой подруга детства ни за что не проиграет", genres: ["Психология", "Комедия", "Драма"], meta: "Osananajimi ga Zettai ni Makenai Love Comedy" },
+        { title: "Рон Камонохаси: Невменяемый детектив", genres: ["Психология"], meta: "Kamonohashi Ron no Kindan Suiri" },
+        { title: "Руководство гениального принца по вызволению страны из долгов", genres: ["Фэнтези", "Драма"], meta: "Tensai Ouji no Akaji Kokka Saisei Jutsu" },
+        { title: "Рыба, которую я упустила, большая, но я поймала другую, которая ещё больше", genres: ["Разное"], meta: "Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken" },
+        { title: "Рыцарь-вампир", genres: ["Экшен"], meta: "Vampire Knight" },
+        { title: "Санка Рэа", genres: ["Разное"], meta: "Sankarea" },
+        { title: "Сатана на подработке!", genres: ["Фэнтези"], meta: "Hataraku Maou-sama!" },
+        { title: "Свадьба светлячков", genres: ["Драма"], meta: "Hotaru no Yomeiri" },
+        { title: "Сверхкуб", genres: ["Разное"], meta: "Chao Neng Lifang: Chaofan Pian" },
+        { title: "Связь принцесс! Новое погружение", genres: ["Фэнтези", "Драма"], meta: "Princess Connect! Re:Dive" },
+        { title: "Святой Грааль Эрис", genres: ["Разное"], meta: "Eris no Seihai" },
+        { title: "Семнадцатая весна Бэнио Ханамуры", genres: ["Разное"], meta: "Haikara-san ga Tooru Movie 1-2: Benio, Hana no 17-sai" },
+        { title: "Сердца Пандоры", genres: ["Драма"], meta: "Pandora Hearts" },
+        { title: "Сильнейший герой, обученный в тайном подземелье!", genres: ["Экшен", "Фэнтези"], meta: "Ore dake Haireru Kakushi Dungeon" },
+        { title: "Синдуальность: Нуар", genres: ["Разное"], meta: "Synduality: Noir" },
+        { title: "Синий архив", genres: ["Разное"], meta: "Blue Archive The Animation" },
+        { title: "Синий экзорцист", genres: ["Разное"], meta: "Ao no Exorcist" },
+        { title: "Сияние священного рыцаря", genres: ["Экшен", "Фэнтези"], meta: "Holy Knight Light" },
+        { title: "Сказание об Аканэ", genres: ["Разное"], meta: "Akane-banashi" },
+        { title: "Сказка о Хвосте Феи", genres: ["Разное"], meta: "Fairy Tail" },
+        { title: "Сквозь слёзы я притворяюсь кошкой", genres: ["Комедия", "Драма"], meta: "Nakitai Watashi wa Neko wo Kaburu" },
+        { title: "Скитальцы", genres: ["Разное"], meta: "Drifters" },
+        { title: "Скучный мир, в котором не существует самой концепции похабных шуток", genres: ["Драма"], meta: "Shimoneta to Iu Gainen ga Sonzai Shinai Taikutsu na Sekai" },
+        { title: "Сладкий лимонад", genres: ["Разное"], meta: "Honey Lemon Soda" },
+        { title: "Слегка настойчивая тёмная эльфийка последовала за мной из другого мира", genres: ["Фэнтези", "Драма"], meta: "Chotto dake Ai ga Omoi Dark Elf ga Isekai kara Oikaketekita" },
+        { title: "Слишком милый кризис", genres: ["Разное"], meta: "Kawaisugi Crisis" },
+        { title: "Слишком много проигравших героинь!", genres: ["Экшен", "Психология"], meta: "Make Heroine ga Oosugiru!" },
+        { title: "Слова пузырятся подобно газировке", genres: ["Разное"], meta: "Cider no You ni Kotoba ga Wakiagaru" },
+        { title: "Слуга Вампир", genres: ["Разное"], meta: "Servamp" },
+        { title: "Смертельная игра мёртвой горы", genres: ["Психология"], meta: "Dead Mount Death Play" },
+        { title: "Смертельная игра ради еды на столе", genres: ["Психология"], meta: "Shibou Yuugi de Meshi wo Kuu" },
+        { title: "Смех под облаками", genres: ["Экшен"], meta: "Donten ni Warau" },
+        { title: "Соблазн 2,5-мерного измерения", genres: ["Разное"], meta: "2.5-jigen no Ririsa" },
+        { title: "Созданный в Бездне", genres: ["Разное"], meta: "Made in Abyss" },
+        { title: "Создатель магии: Как создать волшебство в другом мире", genres: ["Фэнтези", "Драма"], meta: "Magic Maker: Isekai Mahou no Tsukurikata" },
+        { title: "Соло кемпинг на двоих", genres: ["Разное"], meta: "Futari Solo Camp" },
+        { title: "Сотня", genres: ["Разное"], meta: "Hundred" },
+        { title: "Стальная тревога", genres: ["Разное"], meta: "Full Metal Panic!" },
+        { title: "Старик из деревни становится Святым мечом", genres: ["Экшен", "Драма"], meta: "Katainaka no Ossan, Kensei ni Naru" },
+        { title: "Стать любимой собачкой", genres: ["Экшен", "Комедия", "Драма"], meta: "Inu ni Nattara Suki na Hito ni Hirowareta" },
+        { title: "Стесняшка", genres: ["Разное"], meta: "Shy" },
+        { title: "Суперпринцесса Кагуя!", genres: ["Фэнтези"], meta: "Chou Kaguya-hime!" },
+        { title: "Счастливая звезда", genres: ["Sci-Fi"], meta: "Lucky Star" },
+        { title: "Сэкирэй", genres: ["Разное"], meta: "Sekirei" },
+        { title: "Табакошка", genres: ["Комедия"], meta: "Yani Neko" },
+        { title: "Таинственная библиотека Данталиан", genres: ["Разное"], meta: "Dantalian no Shoka" },
+        { title: "Тандзабуро Тодзима хочет стать Наездником в маске", genres: ["Драма"], meta: "Toujima Tanzaburou wa Kamen Rider ni Naritai" },
+        { title: "Танец клинка элементалиста", genres: ["Экшен", "Драма"], meta: "Seireitsukai no Blade Dance" },
+        { title: "Твоя форма", genres: ["Разное"], meta: "Your Forma" },
+        { title: "Тёмная луна: Кровавый алтарь", genres: ["Драма"], meta: "Dark Moon: Tsuki no Saidan" },
+        { title: "Темнее чёрного", genres: ["Разное"], meta: "Darker than Black" },
+        { title: "Тёмное прошлое перевоплощённой злодейки", genres: ["Фэнтези"], meta: "Tensei Akujo no Kuro Rekishi" },
+        { title: "Тёмный дворецкий: Зелёная ведьма", genres: ["Фэнтези"], meta: "Kuroshitsuji: Midori no Majo-hen" },
+        { title: "Тёмный демон", genres: ["Фэнтези"], meta: "Tougen Anki" },
+        { title: "Терраса кафе богинь", genres: ["Фэнтези", "Комедия"], meta: "Megami no Cafe Terrace" },
+        { title: "Технолайз", genres: ["Sci-Fi"], meta: "Texhnolyze" },
+        { title: "Титосэ внутри бутылки рамунэ", genres: ["Разное"], meta: "Chitose-kun wa Ramune Bin no Naka" },
+        { title: "Токийские вороны", genres: ["Разное"], meta: "Tokyo Ravens" },
+        { title: "Токийские мстители", genres: ["Разное"], meta: "Tokyo Revengers" },
+        { title: "Тоннель в лето, выход прощаний", genres: ["Драма"], meta: "Natsu e no Tunnel, Sayonara no Deguchi" },
+        { title: "ТораДора!", genres: ["Разное"], meta: "Toradora!" },
+        { title: "Ты — хозяин, я — слуга", genres: ["Разное"], meta: "Kimi ga Aruji de Shitsuji ga Ore De: They Are My Noble Masters" },
+        { title: "Тяжелый Объект", genres: ["Разное"], meta: "Heavy Object" },
+        { title: "У Коми проблемы с общением", genres: ["Разное"], meta: "Komi-san wa, Comyushou desu" },
+        { title: "У меня мало друзей: Эпизод 0", genres: ["Драма"], meta: "Boku wa Tomodachi ga Sukunai Episode 0" },
+        { title: "У меня нет любовницы! (А, может, и есть?!)", genres: ["Драма"], meta: "Watashi ga Koibito ni Nareru Wake Nai jan, Muri Muri! (※Muri ja Nakatta!?)" },
+        { title: "Удзаки хочет тусоваться!", genres: ["Разное"], meta: "Uzaki-chan wa Asobitai!" },
+        { title: "Улица демонов", genres: ["Фэнтези"], meta: "Zhen Hun Jie" },
+        { title: "Унеси меня на Луну", genres: ["Разное"], meta: "Tonikaku Kawaii" },
+        { title: "Учитель Ёваёва", genres: ["Комедия"], meta: "Yowayowa Sensei" },
+        { title: "Учитель-мизантроп в классе нелюдей", genres: ["Комедия", "Драма"], meta: "Jingai Kyoushitsu no Ningengirai Kyoushi" },
+        { title: "Фан-клуб Кирио", genres: ["Комедия"], meta: "Kirio Fanclub" },
+        { title: "Фантастический мир с обращённым в красавицу мужчиной и…", genres: ["Фэнтези", "Драма"], meta: "Fantasy Bishoujo Juniku Ojisan to" },
+        { title: "Фарс из убийства девушки-нежити", genres: ["Психология", "Комедия", "Драма"], meta: "Undead Girl Murder Farce" },
+        { title: "Фермерская жизнь в ином мире", genres: ["Фэнтези", "Драма"], meta: "Isekai Nonbiri Nouka" },
+        { title: "Хëка", genres: ["Разное"], meta: "Hyouka: You can't escape" },
+        { title: "Хана расцветает подобно Сюре", genres: ["Разное"], meta: "Hana wa Saku, Shura no Gotoku" },
+        { title: "Ханаори хочет драться даже после перерождения", genres: ["Фэнтези"], meta: "Hanaori-san wa Tensei shitemo Kenka ga Shitai" },
+        { title: "Хантер Х Хантер: Пилотная серия", genres: ["Экшен"], meta: "Hunter x Hunter Pilot" },
+        { title: "Хеллсинг: Война с нечистью", genres: ["Экшен"], meta: "Hellsing" },
+        { title: "Хочу любить тебя до самой смерти", genres: ["Психология", "Комедия", "Драма"], meta: "Kimi ga Shinu made Koi wo Shitai" },
+        { title: "Храм: Никто не может жить в одиночестве", genres: ["Разное"], meta: "Temple" },
+        { title: "Хроники людей и демонов", genres: ["Фэнтези"], meta: "Kijin Gentoushou" },
+        { title: "Хроники непобедимого Бахамута", genres: ["Драма"], meta: "Saijaku Muhai no Bahamut" },
+        { title: "Худшая работа «оценщика» оказалась самой сильной", genres: ["Разное"], meta: "Fuguushoku \"Kanteishi\" ga Jitsu wa Saikyou Datta" },
+        { title: "Цугаи загробного мира", genres: ["Разное"], meta: "Yomi no Tsugai" },
+        { title: "Человек-бензопила: Резе", genres: ["Экшен"], meta: "Chainsaw Man Movie: Reze-hen" },
+        { title: "Человек-невидимка и обычная девушка: Эти двое скоро станут мужем и женой", genres: ["Комедия", "Драма"], meta: "Toumei Otoko to Ningen Onna: Sonouchi Fuufu ni Naru Futari" },
+        { title: "Чёрная кошка и класс ведьм", genres: ["Фэнтези", "Комедия"], meta: "Kuroneko to Majo no Kyoushitsu" },
+        { title: "Чёрный факел", genres: ["Разное"], meta: "Black Torch" },
+        { title: "Четыре рыцаря", genres: ["Экшен"], meta: "Si Ge Yongzhe" },
+        { title: "Шарлотта", genres: ["Разное"], meta: "Charlotte" },
+        { title: "Школа мертвецов", genres: ["Комедия"], meta: "Highschool of the Dead" },
+        { title: "Школа строгого режима", genres: ["Комедия"], meta: "Prison School" },
+        { title: "Эльфийская песнь", genres: ["Фэнтези"], meta: "Elfen Lied" },
+        { title: "Эта девушка милая... но опасная?", genres: ["Комедия", "Драма"], meta: "Jirai nan desu ka? Chihara-san" },
+        { title: "Эта фарфоровая кукла влюбилась 2", genres: ["Драма"], meta: "Sono Bisque Doll wa Koi wo Suru Season 2" },
+        { title: "Это не романтическая комедия с подругой детства", genres: ["Комедия", "Драма"], meta: "Osananajimi to wa Love Comedy ni Naranai" },
+        { title: "Это путешествие", genres: ["Разное"], meta: "Zatsu Tabi: That's Journey" },
+        { title: "Этот глупый свин не понимает мечту Санта-Клауса", genres: ["Экшен", "Комедия"], meta: "Seishun Buta Yarou wa Santa Claus no Yume wo Minai" },
+        { title: "Эхо террора", genres: ["Экшен", "Психология"], meta: "Zankyou no Terror" },
+        { title: "Юна и горячие источники с призраками", genres: ["Психология"], meta: "Yuragi-sou no Yuuna-san OVA" },
+        { title: "Юна из гостиницы Юраги", genres: ["Разное"], meta: "Yuragi-sou no Yuuna-san" },
+        { title: "Юно: Девушка, что воспевает любовь на грани этого мира", genres: ["Комедия", "Драма"], meta: "Kono Yo no Hate de Koi wo Utau Shoujo YU-NO" },
+        { title: "Я был предан товарищами в глубине подземелья, но благодаря своему навыку «Бесконечная гача» я обрёл союзников девять тысяч девятьсот девяносто девятого уровня, чтобы отомстить бывшим соратникам и всему миру!", genres: ["Фэнтези", "Комедия", "Драма"], meta: "Shinjiteita Nakama-tachi ni Dungeon Okuchi de Korosarekaketa ga Gift \"Mugen Gacha\" de Level 9999 no Nakama-tachi wo Te ni Irete Moto Party Member to Sekai ni Fukushuu & \"Zamaa!\" Shimasu!" },
+        { title: "Я женился на однокласснице, которую ненавидел", genres: ["Драма"], meta: "Class no Daikirai na Joshi to Kekkon suru Koto ni Natta" },
+        { title: "Я монстр S-класса Бегемот, но меня перепутали с котом, и я живу у эльфийки как домашний питомец", genres: ["Экшен", "Психология", "Фэнтези"], meta: "S-Rank Monster no \"Behemoth\" dakedo, Neko to Machigawarete Elf Musume no Pet toshite Kurashitemasu" },
+        { title: "Я не люблю боль, поэтому собираюсь вложить всё в защиту", genres: ["Драма"], meta: "Itai no wa Iya nano de Bougyoryoku ni Kyokufuri Shitai to Omoimasu" },
+        { title: "Я побрился. Затем привёл домой старшеклассницу", genres: ["Разное"], meta: "Hige wo Soru. Soshite Joshikousei wo Hirou." },
+        { title: "Я подружился со второй самой симпатичной девушкой в классе", genres: ["Комедия", "Драма"], meta: "Class de 2-banme ni Kawaii Onnanoko to Tomodachi ni Natta" },
+        { title: "Я стал учителем в школе монстров!", genres: ["Психология", "Фэнтези", "Комедия"], meta: "Youkai Gakkou no Sensei Hajimemashita!" },
+        { title: "Я стою на миллионах трупов", genres: ["Разное"], meta: "100-man no Inochi no Ue ni Ore wa Tatteiru" },
+        { title: "Я хочу закончить эту игру любви", genres: ["Экшен", "Психология", "Драма"], meta: "Aishiteru Game wo Owarasetai" },
+        { title: "Я хочу съесть твою поджелудочную", genres: ["Драма"], meta: "Kimi no Suizou wo Tabetai" },
+        { title: "Я, владыка демонов, взял эльфийку-рабыню в жёны. И как же мне её любить?", genres: ["Фэнтези", "Драма"], meta: "Maou no Ore ga Dorei Elf wo Yome ni Shitanda ga, Dou Medereba Ii?" }
+      ];
+
+      let animeList = [...DEFAULT_ANIME];
+      let activeGenre = "Все";
+      let usedKeys = new Set();
+      let watchedSet = new Set();
+      let historyList = [];
+      let lastPicked = [];
+      let soundEnabled = true;
+      let vibroEnabled = true;
+      let mode = 1;
+      let isSpinning = false;
+      let uploadLocked = false;
+
+      // Загрузка сохранённого состояния из localStorage
+      try {
+        const g = localStorage.getItem(STORAGE_KEYS.genre);
+        if (g) activeGenre = g;
+        const w = JSON.parse(localStorage.getItem(STORAGE_KEYS.watched) || "[]");
+        if (Array.isArray(w)) watchedSet = new Set(w);
+        const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+        if (Array.isArray(h)) historyList = h.slice(0, 10);
+      } catch (_) {}
+
+      function saveWatched() {
+        try { localStorage.setItem(STORAGE_KEYS.watched, JSON.stringify([...watchedSet])); } catch (_) {}
+      }
+      function saveHistory() {
+        try { localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(historyList.slice(0, 10))); } catch (_) {}
+      }
+
+      const ITEM_HEIGHT = 92;
+      const VIEWPORT_HEIGHT = 290;
+      const CENTER_OFFSET = (VIEWPORT_HEIGHT - ITEM_HEIGHT) / 2;
+      const MAX_STRIP_ITEMS = 34;
+
+      const countLabel = document.getElementById("countLabel");
+      const genreChipsEl = document.getElementById("genreChips");
+      const soundBtn = document.getElementById("soundBtn");
+      const vibroBtn = document.getElementById("vibroBtn");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const fileInput = document.getElementById("fileInput");
+      const mode1Btn = document.getElementById("mode1Btn");
+      const mode2Btn = document.getElementById("mode2Btn");
+      const spinBtn = document.getElementById("spinBtn");
+      const noRepeatChk = document.getElementById("noRepeatChk");
+      const resetBtn = document.getElementById("resetBtn");
+      const restoreWatchedBtn = document.getElementById("restoreWatchedBtn");
+      const reelsGrid = document.getElementById("reelsGrid");
+      const reelCard2 = document.getElementById("reelCard2");
+      const strip1 = document.getElementById("strip1");
+      const strip2 = document.getElementById("strip2");
+      const historyStrip = document.getElementById("historyStrip");
+      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalCard = document.getElementById("modalCard");
+      const modalResults = document.getElementById("modalResults");
+      const shareBtn = document.getElementById("shareBtn");
+      const rerollBtn = document.getElementById("rerollBtn");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+      const toast = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(text) {
+        toast.textContent = text;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      async function copyText(text, successMsg = "Скопировано!") {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast(successMsg);
+            return true;
+          }
+        } catch (_) {}
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast(successMsg);
+          return true;
+        } catch (_) {
+          showToast("Не удалось скопировать");
+          return false;
+        }
+      }
+
+      let audioCtx = null;
+      function playTone(freq, duration = 0.05, type = "triangle", vol = 0.06) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function vibrate(kind = "light") {
+        if (!vibroEnabled) return;
+        try {
+          if (tg && tg.HapticFeedback) {
+            if (kind === "win") tg.HapticFeedback.notificationOccurred("success");
+            else tg.HapticFeedback.impactOccurred("light");
+            return;
+          }
+          if (navigator.vibrate) {
+            navigator.vibrate(kind === "win" ? [40, 30, 60] : 18);
+          }
+        } catch (_) {}
+      }
+
+      function itemKey(item) {
+        return String(item.title || "").trim().toLowerCase();
+      }
+
+      function getItemGenres(item) {
+        if (Array.isArray(item.genres) && item.genres.length) return item.genres;
+        if (item.genre) return [item.genre];
+        return ["Свой список"];
+      }
+
+      function getActiveListExcludingWatched() {
+        return animeList.filter((it) => !watchedSet.has(itemKey(it)));
+      }
+
+      function getAvailableGenres() {
+        const present = new Set();
+        animeList.forEach((it) => getItemGenres(it).forEach((g) => present.add(g)));
+        const ordered = GENRE_ORDER.filter((g) => g === "Все" || present.has(g));
+        present.forEach((g) => {
+          if (!ordered.includes(g)) ordered.push(g);
+        });
+        return ordered;
+      }
+
+      function getFilteredPool(includeWatched = false) {
+        const base = includeWatched ? animeList : getActiveListExcludingWatched();
+        if (activeGenre === "Все") return base;
+        return base.filter((it) => getItemGenres(it).includes(activeGenre));
+      }
+
+      function applyGenreAccent(genre) {
+        const color = GENRE_COLORS[genre] || "#ffd45c";
+        document.documentElement.style.setProperty("--genre-accent", color);
+      }
+
+      function renderGenreChips() {
+        const genres = getAvailableGenres();
+        if (!genres.includes(activeGenre)) activeGenre = "Все";
+        applyGenreAccent(activeGenre);
+
+        const activeBase = getActiveListExcludingWatched();
+        genreChipsEl.innerHTML = "";
+
+        genres.forEach((genre) => {
+          const count = genre === "Все"
+            ? activeBase.length
+            : activeBase.filter((it) => getItemGenres(it).includes(genre)).length;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "genre-chip" + (genre === activeGenre ? " active" : "");
+          btn.style.setProperty("--chip-color", GENRE_COLORS[genre] || "#ffd45c");
+          btn.textContent = `${genre} · ${count}`;
+          btn.addEventListener("click", () => {
+            if (isSpinning) return;
+            activeGenre = genre;
+            try { localStorage.setItem(STORAGE_KEYS.genre, genre); } catch (_) {}
+            renderGenreChips();
+            updateCountLabel();
+            populatePreview(strip1);
+            populatePreview(strip2);
+            vibrate("light");
+          });
+          genreChipsEl.appendChild(btn);
+        });
+      }
+
+      function updateCountLabel() {
+        const pool = getFilteredPool(false);
+        const usedInPool = pool.filter((it) => usedKeys.has(itemKey(it))).length;
+        const left = Math.max(0, pool.length - usedInPool);
+        const label = activeGenre === "Все" ? "всего" : activeGenre;
+        countLabel.textContent = `Тайтлов (${label}): ${pool.length} (осталось: ${left})`;
+        restoreWatchedBtn.textContent = `👁 Просмотренные: ${watchedSet.size}`;
+      }
+
+      function renderHistory() {
+        historyStrip.innerHTML = "";
+        if (!historyList.length) {
+          const span = document.createElement("span");
+          span.className = "history-empty";
+          span.textContent = "Пока пусто — крутни плёнку!";
+          historyStrip.appendChild(span);
+          return;
+        }
+        historyList.forEach((entry) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "history-chip";
+          btn.title = entry.title;
+          btn.textContent = entry.title;
+          btn.addEventListener("click", () => {
+            vibrate("light");
+            copyText(entry.title, `Скопировано: ${entry.title}`);
+          });
+          historyStrip.appendChild(btn);
+        });
+      }
+
+      function makeItemEl(item) {
+        const div = document.createElement("div");
+        div.className = "frame-item";
+        const name = document.createElement("div");
+        name.className = "frame-name";
+        name.textContent = item.title;
+        div.appendChild(name);
+        const metaText = item.meta || getItemGenres(item).join(" • ");
+        if (metaText) {
+          const meta = document.createElement("div");
+          meta.className = "frame-meta";
+          meta.textContent = metaText;
+          div.appendChild(meta);
+        }
+        return div;
+      }
+
+      function populatePreview(stripEl) {
+        stripEl.innerHTML = "";
+        stripEl.style.transition = "none";
+        const pool = getFilteredPool(false);
+        const source = pool.length ? pool : animeList;
+        const previewItems = source.slice(0, 6);
+        previewItems.forEach((it) => stripEl.appendChild(makeItemEl(it)));
+        stripEl.style.transform = `translateY(${CENTER_OFFSET - ITEM_HEIGHT}px)`;
+      }
+
+      function pickItem(excludeKeys = new Set()) {
+        const pool = getFilteredPool(false);
+        if (!pool.length) return null;
+
+        const noRepeat = noRepeatChk.checked;
+        let candidates = pool.filter((it) => {
+          const key = itemKey(it);
+          if (noRepeat && usedKeys.has(key)) return false;
+          if (excludeKeys.has(key)) return false;
+          return true;
+        });
+
+        if (candidates.length === 0) {
+          pool.forEach((it) => usedKeys.delete(itemKey(it)));
+          candidates = pool.filter((it) => !excludeKeys.has(itemKey(it)));
+          if (candidates.length === 0) candidates = [pool[0]];
+          showToast(`Жанр «${activeGenre}» пройден! Список обновлён.`);
+        }
+
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        if (noRepeat) usedKeys.add(itemKey(picked));
+        return picked;
+      }
+
+      function spinReel(stripEl, targetItem, durationMs) {
+        return new Promise((resolve) => {
+          const pool = getFilteredPool(false);
+          const source = pool.length ? pool : animeList;
+          const totalItems = MAX_STRIP_ITEMS;
+          const winnerPos = totalItems - 3;
+
+          stripEl.innerHTML = "";
+          stripEl.style.transition = "none";
+          stripEl.style.transform = `translateY(${CENTER_OFFSET}px)`;
+
+          for (let i = 0; i < totalItems; i++) {
+            const item = i === winnerPos
+              ? targetItem
+              : source[Math.floor(Math.random() * source.length)];
+            stripEl.appendChild(makeItemEl(item));
+          }
+
+          void stripEl.offsetHeight;
+
+          const targetY = CENTER_OFFSET - winnerPos * ITEM_HEIGHT;
+          stripEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.14, 0.85, 0.18, 1)`;
+          stripEl.style.transform = `translateY(${targetY}px)`;
+
+          setTimeout(resolve, durationMs + 60);
+        });
+      }
+
+      function openWinModal(picked) {
+        lastPicked = picked;
+        modalResults.innerHTML = "";
+
+        picked.forEach((item, i) => {
+          const key = itemKey(item);
+          const isWatched = watchedSet.has(key);
+          const box = document.createElement("div");
+          box.className = "result-box";
+
+          const metaText = item.meta || getItemGenres(item).join(" • ");
+          box.innerHTML = `
+            <div class="result-label">Плёнка №${i + 1}</div>
+            <div class="result-title">${escapeHtml(item.title)}</div>
+            ${metaText ? `<div class="result-meta">${escapeHtml(metaText)}</div>` : ""}
+          `;
+
+          const actions = document.createElement("div");
+          actions.className = "result-actions";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "res-btn";
+          copyBtn.textContent = "📋 Копировать";
+          copyBtn.addEventListener("click", () => {
+            vibrate("light");
+            copyText(item.title, "Название скопировано!");
+          });
+
+          const watchBtn = document.createElement("button");
+          watchBtn.type = "button";
+          watchBtn.className = "res-btn watched" + (isWatched ? " done" : "");
+          watchBtn.textContent = isWatched ? "✅ В просмотренном" : "👁 В просмотренное";
+          watchBtn.addEventListener("click", () => {
+            vibrate("light");
+            if (watchedSet.has(key)) {
+              watchedSet.delete(key);
+              watchBtn.classList.remove("done");
+              watchBtn.textContent = "👁 В просмотренное";
+              showToast("Возвращено в рулетку");
+            } else {
+              watchedSet.add(key);
+              watchBtn.classList.add("done");
+              watchBtn.textContent = "✅ В просмотренном";
+              showToast("Убрано из рулетки");
+            }
+            saveWatched();
+            renderGenreChips();
+            updateCountLabel();
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(watchBtn);
+          box.appendChild(actions);
+          modalResults.appendChild(box);
+        });
+
+        modalBackdrop.classList.add("open");
+        modalCard.classList.remove("win-modal--open");
+        void modalCard.offsetWidth;
+        modalCard.classList.add("win-modal--open");
+      }
+
+      function closeWinModal() {
+        modalBackdrop.classList.remove("open");
+        modalCard.classList.remove("win-modal--open");
+      }
+
+      async function handleSpin() {
+        if (isSpinning) return;
+        const pool = getFilteredPool(false);
+        if (pool.length === 0) {
+          showToast("В этом жанре всё уже просмотрено!");
+          return;
+        }
+
+        isSpinning = true;
+        spinBtn.disabled = true;
+        rerollBtn.disabled = true;
+        closeWinModal();
+        vibrate("light");
+        playTone(420, 0.06, "triangle", 0.07);
+
+        const item1 = pickItem();
+        if (!item1) {
+          isSpinning = false;
+          spinBtn.disabled = false;
+          rerollBtn.disabled = false;
+          return;
+        }
+
+        const picked = [item1];
+        const promises = [spinReel(strip1, item1, 3200)];
+
+        if (mode === 2 && pool.length >= 2) {
+          const item2 = pickItem(new Set([itemKey(item1)]));
+          if (item2) {
+            picked.push(item2);
+            promises.push(spinReel(strip2, item2, 3700));
+          }
+        }
+
+        let ticks = 0;
+        const tickInterval = setInterval(() => {
+          ticks++;
+          playTone(260 + (ticks % 4) * 35, 0.03, "square", 0.025);
+          if (ticks >= 14) clearInterval(tickInterval);
+        }, 200);
+
+        await Promise.all(promises);
+        clearInterval(tickInterval);
+
+        picked.forEach((it) => {
+          const k = itemKey(it);
+          historyList = historyList.filter((h) => itemKey(h) !== k);
+          historyList.unshift({ title: it.title, genre: getItemGenres(it)[0] });
+        });
+        historyList = historyList.slice(0, 10);
+        saveHistory();
+        renderHistory();
+
+        updateCountLabel();
+        vibrate("win");
+        playTone(660, 0.12, "triangle", 0.08);
+        setTimeout(() => playTone(880, 0.18, "triangle", 0.08), 100);
+
+        openWinModal(picked);
+
+        isSpinning = false;
+        spinBtn.disabled = false;
+        rerollBtn.disabled = false;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+      }
+
+      function parseUploadedText(text, fileName) {
+        const lower = fileName.toLowerCase();
+        const parsed = [];
+
+        if (lower.endsWith(".json")) {
+          const data = JSON.parse(text);
+          const arr = Array.isArray(data) ? data : (data.releases || data.bookmarks || data.list || []);
+          arr.forEach((entry) => {
+            if (typeof entry === "string" && entry.trim()) {
+              parsed.push({ title: entry.trim(), genres: ["Свой список"] });
+            } else if (entry && typeof entry === "object") {
+              const title = entry.title_ru || entry.title || entry.name || entry.title_original || "";
+              let genres = [];
+              if (Array.isArray(entry.genres)) genres = entry.genres.map(String).filter(Boolean);
+              else if (typeof entry.genres === "string" && entry.genres.trim()) {
+                genres = entry.genres.split(/[,•|/]/).map((s) => s.trim()).filter(Boolean);
+              } else if (entry.genre) genres = [String(entry.genre).trim()];
+              else if (typeof entry.category === "string" && entry.category.trim()) genres = [entry.category.trim()];
+              if (!genres.length) genres = ["Свой список"];
+
+              if (String(title).trim()) {
+                parsed.push({
+                  title: String(title).trim(),
+                  genres,
+                  meta: entry.year ? `${genres.join(" • ")} • ${entry.year}` : genres.join(" • ")
+                });
+              }
+            }
+          });
+        } else {
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          lines.forEach((line, idx) => {
+            if (idx === 0 && /title|name|название/i.test(line)) return;
+            const sep = line.includes(";") ? ";" : (line.includes(",") ? "," : null);
+            if (sep) {
+              const parts = line.split(sep).map((p) => p.replace(/^"|"$/g, "").trim());
+              if (parts[0]) {
+                const g = parts[1] ? parts[1].split(/[•|/]/).map((s) => s.trim()).filter(Boolean) : ["Свой список"];
+                parsed.push({ title: parts[0], genres: g.length ? g : ["Свой список"] });
+              }
+            } else {
+              parsed.push({ title: line, genres: ["Свой список"] });
+            }
+          });
+        }
+        return parsed;
+      }
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.classList.toggle("active", soundEnabled);
+        soundBtn.textContent = soundEnabled ? "🔊 Звук" : "🔇 Без звука";
+        vibrate("light");
+      });
+
+      vibroBtn.addEventListener("click", () => {
+        vibroEnabled = !vibroEnabled;
+        vibroBtn.classList.toggle("active", vibroEnabled);
+        vibroBtn.textContent = vibroEnabled ? "📳 Вибро" : "📴 Без вибро";
+        if (vibroEnabled) vibrate("light");
+      });
+
+      uploadBtn.addEventListener("click", () => {
+        if (uploadLocked || isSpinning) return;
+        uploadLocked = true;
+        setTimeout(() => (uploadLocked = false), 500);
+        vibrate("light");
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const list = parseUploadedText(String(reader.result || ""), file.name);
+            if (list.length === 0) {
+              showToast("Не удалось найти тайтлы в файле");
+              return;
+            }
+            animeList = list;
+            activeGenre = "Все";
+            usedKeys.clear();
+            renderGenreChips();
+            updateCountLabel();
+            populatePreview(strip1);
+            populatePreview(strip2);
+            showToast(`Загружено: ${list.length}`);
+          } catch (err) {
+            showToast("Ошибка чтения файла");
+            console.error(err);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+        fileInput.value = "";
+      });
+
+      mode1Btn.addEventListener("click", () => {
+        if (isSpinning) return;
+        mode = 1;
+        mode1Btn.classList.add("active");
+        mode2Btn.classList.remove("active");
+        reelsGrid.classList.remove("two");
+        reelCard2.style.display = "none";
+        vibrate("light");
+      });
+
+      mode2Btn.addEventListener("click", () => {
+        if (isSpinning) return;
+        mode = 2;
+        mode2Btn.classList.add("active");
+        mode1Btn.classList.remove("active");
+        reelsGrid.classList.add("two");
+        reelCard2.style.display = "block";
+        populatePreview(strip2);
+        vibrate("light");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        usedKeys.clear();
+        updateCountLabel();
+        showToast("Сессия сброшена");
+        vibrate("light");
+      });
+
+      restoreWatchedBtn.addEventListener("click", () => {
+        if (!watchedSet.size) {
+          showToast("Список просмотренных пуст");
+          return;
+        }
+        watchedSet.clear();
+        saveWatched();
+        renderGenreChips();
+        updateCountLabel();
+        populatePreview(strip1);
+        populatePreview(strip2);
+        showToast("Просмотренные возвращены в рулетку");
+        vibrate("light");
+      });
+
+      clearHistoryBtn.addEventListener("click", () => {
+        historyList = [];
+        saveHistory();
+        renderHistory();
+        showToast("История очищена");
+      });
+
+      spinBtn.addEventListener("click", handleSpin);
+      rerollBtn.addEventListener("click", handleSpin);
+
+      shareBtn.addEventListener("click", () => {
+        if (!lastPicked.length) return;
+        const text = `🎞️ Аниме-Киноплёнка выбрала:\n` +
+          lastPicked.map((it, i) => `• Плёнка №${i + 1}: ${it.title}`).join("\n");
+        if (tg && typeof tg.openTelegramLink === "function") {
+          const url = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(text)}`;
+          try {
+            tg.openTelegramLink(url);
+            return;
+          } catch (_) {}
+        }
+        copyText(text, "Карточка скопирована для чата!");
+      });
+
+      modalCloseBtn.addEventListener("click", closeWinModal);
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop && !isSpinning) closeWinModal();
+      });
+
+      renderGenreChips();
+      updateCountLabel();
+      renderHistory();
+      populatePreview(strip1);
+      populatePreview(strip2);
+    })();
+  </script>
+</body>
+</html>
